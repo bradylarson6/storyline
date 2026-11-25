@@ -30,12 +30,29 @@ export default function Auth() {
         if (error) throw error
         setMsg({ tone: 'ok', text: `Check ${email} for a sign-in link.` })
       } else if (isSignUp) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email, password,
           options: { emailRedirectTo: window.location.origin },
         })
         if (error) throw error
-        setMsg({ tone: 'ok', text: 'Account created. Check your email to confirm, then sign in.' })
+
+        // Supabase does NOT error when the email is already registered: that
+        // would let anyone enumerate accounts. It signals it by returning a
+        // user with an empty `identities` array, and sends no mail. Without
+        // this check the page claims an account was created and sends you
+        // looking for an email that will never arrive.
+        if (data.user && (data.user.identities?.length ?? 0) === 0) {
+          setIsSignUp(false)
+          setMsg({
+            tone: 'err',
+            text: 'That email already has an account. Sign in below, or use a sign-in link.',
+          })
+        } else if (data.session) {
+          // Confirmation is off for this project, so signing up signs you in.
+          setMsg({ tone: 'ok', text: 'Account created.' })
+        } else {
+          setMsg({ tone: 'ok', text: `Account created. Check ${email} to confirm, then sign in.` })
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         if (error) throw error
