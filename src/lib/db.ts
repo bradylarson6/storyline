@@ -153,13 +153,25 @@ export async function getCharacterSeries(characterId: string) {
 /* Journeys                                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Journeys, with a display cover resolved by the `journey_display` view.
+ *
+ * Two queries rather than one because the embeds (`universes`, `continuities`)
+ * are FK joins PostgREST can only infer on the base table, while the cover
+ * needs the view's COALESCE down to the first entry's art. One extra round
+ * trip for the whole list, not one per journey.
+ */
 export async function listJourneys() {
-  const { data, error } = await supabase
-    .from('journeys')
-    .select('id,slug,title,user_id,description,audience,objective,speculative_note,cover_url,universes(slug,name),continuities(slug,name)')
-    .order('title')
-  if (error) throw error
-  return data ?? []
+  const [rows, covers] = await Promise.all([
+    supabase
+      .from('journeys')
+      .select('id,slug,title,user_id,description,audience,objective,speculative_note,cover_url,universes(slug,name),continuities(slug,name)')
+      .order('title'),
+    supabase.from('journey_display').select('id,cover_url'),
+  ])
+  if (rows.error) throw rows.error
+  const art = new Map((covers.data ?? []).map((r) => [r.id as string, r.cover_url as string | null]))
+  return (rows.data ?? []).map((j) => ({ ...j, cover_url: j.cover_url ?? art.get(j.id as string) ?? null }))
 }
 
 export async function getJourney(slug: string) {
@@ -174,7 +186,14 @@ export async function getJourney(slug: string) {
     .order('user_id', { ascending: false, nullsFirst: false })
     .limit(1)
   if (error) throw error
-  return data?.[0] ?? null
+  const j = data?.[0] ?? null
+  if (!j || j.cover_url) return j
+
+  // Resolve the display cover from the first entry's art, so the hero image is
+  // there on first paint rather than appearing once the entries hydrate.
+  const { data: art } = await supabase
+    .from('journey_display').select('cover_url').eq('id', j.id).maybeSingle()
+  return { ...j, cover_url: (art?.cover_url as string | null) ?? null }
 }
 
 export async function getCurrentVersion(journeyId: string) {

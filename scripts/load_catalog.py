@@ -313,6 +313,71 @@ def load_issues():
     print("issue load complete", flush=True)
 
 
+def load_series_covers():
+    """Give every series a cover, from its first issue's art.
+
+    Metron exposes no series-level image, and fetching each series' issue list
+    to find one would be 18,149 requests. `harvest_metron.py covers` instead
+    sweeps /issue/?number=1 in ~174 requests; this loads the result as
+    SERIES-scoped covers rows.
+
+    Series-scoped is deliberate. The series_facets view resolves cover_url as
+    COALESCE(edition cover, series-scoped cover, first cached issue's cover), so
+    a series-scoped row makes art appear without the series' issues being
+    cached at all -- which is the whole point, since issues arrive on demand and
+    most series have none.
+
+    This stores a real image from a real source, attributed, and says in the
+    attribution which issue it came from. Nothing is invented: a series whose
+    first issue is not numbered "1" gets no cover and keeps the typographic
+    fallback.
+    """
+    src_id = req("GET", "/metadata_sources?select=id&slug=eq.metron")[0]["id"]
+
+    path = f"{DATA}/first_issues.ndjson"
+    rows = []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                rows.append(json.loads(line))
+    print(f"{len(rows)} first issues harvested", flush=True)
+
+    by_slug = {s["slug"]: s["id"] for s in fetch_all("/series", "id,slug")}
+    print(f"{len(by_slug)} series in catalog", flush=True)
+
+    covers = {}
+    unmapped = 0
+    for r in rows:
+        if not r.get("image"):
+            continue
+        sm = r.get("series") or {}
+        name, year = sm.get("name"), sm.get("year_began")
+        if not name:
+            continue
+        slug = f"{slugify(name)}-{year}" if year else slugify(name)
+        sid = by_slug.get(slug)
+        if not sid:
+            unmapped += 1
+            continue
+        # Metron carries variant covers, so one series can have several #1s.
+        # Keep the first and move on rather than fighting over which is
+        # canonical -- ON CONFLICT cannot touch the same key twice anyway.
+        if sid in covers:
+            continue
+        covers[sid] = {
+            "series_id": sid, "url": r["image"], "source_id": src_id,
+            "attribution": f"Cover of {r.get('issue') or name + ' #1'}, via Metron (metron.cloud)",
+            "is_primary": False,
+        }
+
+    print(f"  {len(covers)} series matched, {unmapped} first issues had no series in the catalog",
+          flush=True)
+    if covers:
+        upsert("covers", list(covers.values()), "series_id,url")
+    print("series cover load complete", flush=True)
+
+
 def load_journeys():
     """Load curated journeys from data/catalog/journeys.json.
 
@@ -417,4 +482,5 @@ def load_journeys():
 
 
 if __name__ == "__main__":
-    {"series": load_series, "issues": load_issues, "journeys": load_journeys}[sys.argv[1] if len(sys.argv) > 1 else "series"]()
+    {"series": load_series, "issues": load_issues, "journeys": load_journeys,
+     "series_covers": load_series_covers}[sys.argv[1] if len(sys.argv) > 1 else "series"]()

@@ -1981,7 +1981,7 @@ begin new.updated_at := now(); return new; end $function$
 ;
 
 -- views
-create or replace view public.readable_units as
+create or replace view public.readable_units with (security_invoker = true) as
  SELECT i.id AS issue_id,
     NULL::uuid AS book_id,
     i.series_id,

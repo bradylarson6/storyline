@@ -16,6 +16,7 @@ Usage:
   harvest_metron.py series            # all series list pages  (~182 requests)
   harvest_metron.py issues           # issue lists for selected series
   harvest_metron.py detail           # series detail for selected series
+  harvest_metron.py covers           # every series' first issue, for cover art
 """
 import base64, json, os, sys, time, urllib.error, urllib.request
 
@@ -176,6 +177,29 @@ def harvest_issues():
     print(f"issue harvest complete -> {path}", flush=True)
 
 
+def harvest_covers():
+    """Harvest one cover per series, via every issue numbered 1.
+
+    Why this endpoint: Metron has no series-level image. A series cover has to
+    come from one of its issues, and fetching each series' issue list would be
+    18,149 requests -- about fifteen hours at the 20/min ceiling, for art we
+    want on the very first screen.
+
+    `/issue/?number=1` instead returns every series' first issue in one paged
+    sweep: ~17,350 rows at 100 a page, so about 174 requests and ten minutes.
+    Each row carries `image` and its `series`, which is all the mapping needs.
+
+    Series whose first issue is not numbered "1" (a #0, an "Alpha", a one-shot)
+    are not covered and keep the typographic fallback. That is roughly 4% of the
+    catalog, and an honest gap rather than a guessed image.
+    """
+    path = f"{OUT}/first_issues.ndjson"
+    with open(path, "w") as f:
+        total = paged("issue/?number=1&page=1",
+                      lambda r: f.write(json.dumps(r) + "\n"), "first issues")
+    print(f"wrote {total} first issues -> {path}", flush=True)
+
+
 def harvest_detail():
     """Series detail adds description, status, genres and associated volumes."""
     sel = selected_series()
@@ -202,4 +226,5 @@ def harvest_detail():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "series"
-    {"series": harvest_series, "issues": harvest_issues, "detail": harvest_detail}[cmd]()
+    {"series": harvest_series, "issues": harvest_issues,
+     "detail": harvest_detail, "covers": harvest_covers}[cmd]()
