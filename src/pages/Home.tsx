@@ -89,11 +89,25 @@ export default function Home() {
   /* ---- A beginner-friendly shelf. Deterministic query, no recommender. ---- */
   const starters = useAsync(async () => {
     const { rows } = await db.exploreSeries(
-      { ...emptyish(), beginnerOnly: true, sort: 'issues_asc' }, 18, 0,
+      { ...emptyish(), beginnerOnly: true, sort: 'year_desc' }, 18, 0,
     )
     if (rows.length >= 6) return rows
-    const fallback = await db.exploreSeries({ ...emptyish(), sort: 'issues_desc' }, 18, 0)
-    return fallback.rows
+    // The catalog has no editorial "beginner friendly" flag -- Metron does not
+    // supply one -- so derive a real starting point from verified metadata
+    // instead of inverting the section's meaning: short, finished runs, recent
+    // first. Falling back to `issues_desc` put 1,698-issue anthologies under a
+    // heading that promises short, self-contained stories.
+    const short = await db.exploreSeries(
+      {
+        ...emptyish(),
+        statuses: ['limited', 'completed'],
+        issueCountMin: 1,
+        issueCountMax: 12,
+        sort: 'year_desc',
+      },
+      18, 0,
+    )
+    return short.rows
   }, [])
 
   const hero = cont.data && cont.data.length > 0 ? cont.data[Math.min(heroIdx, cont.data.length - 1)] : null
