@@ -49,6 +49,7 @@ API = "https://metron.cloud/api"
 # 20/min burst; stay well under it.
 SLEEP = float(os.environ.get("HARVEST_SLEEP", "3.6"))
 UA = "Storyline/0.1 (catalog ingestion; contact via repository owner)"
+PAGE = 100  # Metron's list page size, used to resume a partial sweep
 
 _USER = os.environ.get("METRON_USERNAME")
 _PASS = os.environ.get("METRON_PASSWORD")
@@ -60,7 +61,7 @@ else:
 os.makedirs(OUT, exist_ok=True)
 
 
-def get(url, tries=5):
+def get(url, tries=8):
     for n in range(tries):
         _h = {"Accept": "application/json", "User-Agent": UA}
         if _AUTH:
@@ -85,16 +86,25 @@ def get(url, tries=5):
                 continue
             raise
         except Exception as ex:
-            print(f"  retry {n+1}: {ex}", flush=True)
-            time.sleep(5 * (n + 1))
+            # Connection resets happen on long sweeps. Back off further than the
+            # HTTP cases: the first cover harvest died at page 86 because 5
+            # tries topping out at 25s were not enough, throwing away 86 pages
+            # of work. Caps at 120s.
+            wait = min(120, 10 * (n + 1))
+            print(f"  retry {n+1}/{tries} in {wait}s: {ex}", flush=True)
+            time.sleep(wait)
     raise SystemExit(f"gave up on {url}")
 
 
-def paged(path, writer, label):
-    """Walk every page of a list endpoint, writing each result row."""
+def paged(path, writer, label, first_page=1, seen=0):
+    """Walk every page of a list endpoint, writing each result row.
+
+    first_page/seen let a failed sweep resume where it stopped instead of
+    re-spending the quota on pages already on disk.
+    """
     url = f"{API}/{path}"
-    n = 0
-    page = 0
+    n = seen
+    page = first_page - 1
     while url:
         page += 1
         d = get(url)
@@ -194,9 +204,23 @@ def harvest_covers():
     catalog, and an honest gap rather than a guessed image.
     """
     path = f"{OUT}/first_issues.ndjson"
-    with open(path, "w") as f:
-        total = paged("issue/?number=1&page=1",
-                      lambda r: f.write(json.dumps(r) + "\n"), "first issues")
+
+    # Resume from whatever is already on disk. The endpoint returns a stable
+    # 100 rows a page, so the line count says which page to ask for next. A
+    # sweep this long will hit a connection reset sooner or later, and losing
+    # ninety pages of quota to it once was enough.
+    have = 0
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            have = sum(1 for line in fh if line.strip())
+    start = have // PAGE + 1
+    if have:
+        print(f"  resuming: {have} rows on disk, starting at page {start}", flush=True)
+
+    with open(path, "a" if have else "w") as f:
+        total = paged(f"issue/?number=1&page={start}",
+                      lambda r: f.write(json.dumps(r) + "\n"), "first issues",
+                      first_page=start, seen=have)
     print(f"wrote {total} first issues -> {path}", flush=True)
 
 
