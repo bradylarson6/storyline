@@ -121,7 +121,12 @@ export function JourneyOrder({
     Promise.resolve(onReorder(ids)).catch(() => setLocal(null))
   }
 
-  useEffect(() => () => flush())
+  // Unmount only. A cleanup without a dependency array runs before EVERY
+  // re-render, which would flush on each keystroke of state and defeat the
+  // debounce entirely; the ref keeps the latest flush without re-subscribing.
+  const flushRef = useRef(flush)
+  flushRef.current = flush
+  useEffect(() => () => flushRef.current(), [])
 
   function save(list: JourneyEntryRow[], immediate = false) {
     setLocal(list)
