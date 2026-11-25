@@ -188,5 +188,116 @@ def load_series():
     print("series load complete", flush=True)
 
 
+def fetch_all(path, select, page=1000):
+    """GET every row, not just the first page.
+
+    PostgREST caps an unbounded GET at 1000 rows. The original series load read
+    ids back without paginating, so only ~1000 of 18,149 series ever received
+    external_ids and citations. Always page.
+    """
+    out, offset = [], 0
+    while True:
+        part = req("GET", f"{path}?select={select}&limit={page}&offset={offset}")
+        out.extend(part)
+        if len(part) < page:
+            return out
+        offset += page
+
+
+def load_issues():
+    """Load harvested issues, their cover art and their Metron provenance."""
+    path = f"{DATA}/issues.ndjson"
+    if not os.path.exists(path):
+        raise SystemExit(f"no harvested issues at {path}; run harvest_metron.py issues first")
+
+    rows, seen_metron = [], set()
+    for line in open(path):
+        r = json.loads(line)
+        if r["id"] in seen_metron:          # resumed harvests can overlap
+            continue
+        seen_metron.add(r["id"])
+        rows.append(r)
+    print(f"  {len(rows)} harvested issues", flush=True)
+
+    src_id = req("GET", "/metadata_sources?select=id&slug=eq.metron")[0]["id"]
+
+    # Metron series id -> our series uuid, via the same slug scheme load_series
+    # used: slugify(name) + '-' + year_began.
+    series_rows = fetch_all("/series", "id,slug")
+    by_slug = {s["slug"]: s["id"] for s in series_rows}
+    print(f"  {len(by_slug)} series in catalog", flush=True)
+
+    issues, unmapped = [], {}
+    for r in rows:
+        sm = r.get("series") or {}
+        name, year = sm.get("name"), sm.get("year_began")
+        if not name:
+            continue
+        slug = f"{slugify(name)}-{year}" if year else slugify(name)
+        sid = by_slug.get(slug)
+        if not sid:
+            unmapped[slug] = unmapped.get(slug, 0) + 1
+            continue
+
+        cover = r.get("cover_date")
+        issues.append({
+            "series_id": sid,
+            "number": str(r.get("number") or "").strip() or "0",
+            "title": None,                       # Metron's `issue` is a display
+                                                 # string, not a story title
+            "cover_date": cover,
+            "release_date": r.get("store_date"),
+            "date_precision": "day" if cover else "unknown",
+            "confidence": "verified",
+        })
+
+    if unmapped:
+        print(f"  {sum(unmapped.values())} issues across {len(unmapped)} series "
+              f"could not be mapped to a catalog series:", flush=True)
+        for slug, n in sorted(unmapped.items(), key=lambda kv: -kv[1])[:10]:
+            print(f"      {slug}: {n}", flush=True)
+
+    print(f"  upserting {len(issues)} issues", flush=True)
+    upsert("issues", issues, "series_id,number")
+
+    # Read ids back so covers and external_ids can point at them.
+    live = fetch_all("/issues", "id,series_id,number")
+    key = {(i["series_id"], str(i["number"])): i["id"] for i in live}
+    print(f"  {len(key)} issues now in catalog", flush=True)
+
+    covers, extids = [], []
+    for r in rows:
+        sm = r.get("series") or {}
+        name, year = sm.get("name"), sm.get("year_began")
+        if not name:
+            continue
+        slug = f"{slugify(name)}-{year}" if year else slugify(name)
+        sid = by_slug.get(slug)
+        if not sid:
+            continue
+        iid = key.get((sid, str(r.get("number") or "").strip() or "0"))
+        if not iid:
+            continue
+        if r.get("image"):
+            covers.append({
+                "issue_id": iid, "url": r["image"], "source_id": src_id,
+                "attribution": "Cover art via Metron (metron.cloud)",
+                "is_primary": True,
+            })
+        extids.append({
+            "entity_type": "issue", "entity_id": iid, "source_id": src_id,
+            "external_id": str(r["id"]),
+            "url": f"https://metron.cloud/issue/{r['id']}/",
+        })
+
+    print(f"  upserting {len(covers)} covers", flush=True)
+    if covers:
+        upsert("covers", covers, "issue_id,url")
+    print(f"  upserting {len(extids)} external ids", flush=True)
+    if extids:
+        upsert("external_ids", extids, "source_id,entity_type,external_id")
+    print("issue load complete", flush=True)
+
+
 if __name__ == "__main__":
-    {"series": load_series}[sys.argv[1] if len(sys.argv) > 1 else "series"]()
+    {"series": load_series, "issues": load_issues}[sys.argv[1] if len(sys.argv) > 1 else "series"]()
