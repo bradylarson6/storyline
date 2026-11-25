@@ -4,7 +4,7 @@ import { useAsync, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useProgress } from '@/hooks/useProgress'
 import * as db from '@/lib/db'
-import { ensureIssues } from '@/lib/importOrder'
+import { ensureIssues, addSeriesToJourney, createJourneyFromSeries } from '@/lib/importOrder'
 import { Cover, Button, Tag, Empty, ErrorBox, Sheet, useToast, Unknown, IconButton } from '@/components/ui'
 import { IssueList } from '@/components/IssueList'
 import { ChevronLeft, PlusIcon, HeartIcon, InfoIcon } from '@/components/Icons'
@@ -38,6 +38,7 @@ export default function SeriesDetail() {
   const editions = useAsync(async () => (sid ? db.getSeriesEditions(sid) : []), [sid])
   const cites = useAsync(async () => (sid ? db.getCitations('series', sid) : []), [sid])
   const playlists = useAsync(async () => (user ? db.listPlaylists() : []), [user?.id])
+  const journeys = useAsync(async () => (user ? db.listEditableJourneys() : []), [user?.id])
 
   const issueIds = useMemo(
     () => (issues.data ?? []).map((i) => i.issue_id as string),
@@ -75,6 +76,35 @@ export default function SeriesDetail() {
       toast.push(`Added ${n} issue${n === 1 ? '' : 's'}`)
     } catch (e) {
       toast.push(e instanceof Error ? e.message : 'Could not add', 'err')
+    }
+  }
+
+  async function addToJourney(versionId: string | null, title: string) {
+    if (!sid) return
+    if (!versionId) {
+      toast.push(`“${title}” has no current version to add to`, 'err')
+      return
+    }
+    try {
+      const res = await addSeriesToJourney(versionId, sid)
+      setAddOpen(false)
+      toast.push(res.asSeries
+        ? `Added to “${title}” — no issues cached yet, so the series is recorded`
+        : `Added ${res.added} issue${res.added === 1 ? '' : 's'} to “${title}”`)
+    } catch (e) {
+      toast.push(e instanceof Error ? e.message : 'Could not add', 'err')
+    }
+  }
+
+  async function newJourneyWithSeries() {
+    if (!user || !sid) return
+    try {
+      const res = await createJourneyFromSeries(user.id, s.name, sid)
+      setAddOpen(false)
+      toast.push(`Created “${s.name}” with ${res.added} ${res.added === 1 ? 'entry' : 'entries'}`)
+      nav(`/journeys/${res.slug}`)
+    } catch (e) {
+      toast.push(e instanceof Error ? e.message : 'Could not create', 'err')
     }
   }
 
@@ -315,7 +345,10 @@ export default function SeriesDetail() {
       </div>
 
       {/* --------------------------- add to library ------------------------ */}
-      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="Add to a playlist">
+      <Sheet open={addOpen} onClose={() => setAddOpen(false)} title="Add this series">
+        <p className="mb-2 px-1 text-[11px] font-bold uppercase tracking-wider text-ink-3">
+          Playlists
+        </p>
         {playlists.data?.length ? (
           <div className="flex flex-col gap-1">
             {playlists.data.filter((p) => p.kind !== 'smart').map((p) => (
@@ -329,17 +362,46 @@ export default function SeriesDetail() {
             ))}
           </div>
         ) : (
-          <p className="text-[13.5px] text-ink-3">You have no playlists yet.</p>
+          <p className="px-1 text-[13.5px] text-ink-3">You have no playlists yet.</p>
         )}
-        <div className="mt-4 border-t border-line pt-4">
+        <div className="mt-3">
           <Button variant="primary" className="w-full" onClick={newPlaylistWithSeries}>
             <PlusIcon className="h-4 w-4" /> New playlist from this series
           </Button>
-          <p className="mt-2.5 text-[12px] leading-relaxed text-ink-3">
-            Playlists reference issues rather than copying them, so completing an
-            issue here updates it everywhere it appears.
-          </p>
         </div>
+
+        <p className="mb-2 mt-5 px-1 text-[11px] font-bold uppercase tracking-wider text-ink-3">
+          Journeys
+        </p>
+        {journeys.data?.length ? (
+          <div className="flex flex-col gap-1">
+            {journeys.data.map((jj) => (
+              <button
+                key={jj.id} type="button" onClick={() => addToJourney(jj.version_id, jj.title)}
+                className="focusable flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-left hover:bg-white/[0.05]"
+              >
+                <span className="flex-1 truncate text-[14px] font-medium">{jj.title}</span>
+                <span className="text-[11.5px] uppercase tracking-wide text-ink-3">journey</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="px-1 text-[13.5px] text-ink-3">
+            You have no journeys of your own yet. The curated ones are read-only — copy
+            one from its page to adapt it.
+          </p>
+        )}
+        <div className="mt-3">
+          <Button className="w-full" onClick={newJourneyWithSeries}>
+            <PlusIcon className="h-4 w-4" /> New journey from this series
+          </Button>
+        </div>
+
+        <p className="mt-4 border-t border-line pt-3 text-[12px] leading-relaxed text-ink-3">
+          Both reference issues rather than copying them, so completing an issue here
+          updates it everywhere it appears. Issues are added in number order; reorder
+          them on the journey page.
+        </p>
       </Sheet>
     </div>
   )

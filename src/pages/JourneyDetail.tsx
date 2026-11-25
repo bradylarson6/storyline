@@ -5,10 +5,11 @@ import { useAuth } from '@/hooks/useAuth'
 import { useProgress } from '@/hooks/useProgress'
 import { JourneyOrder } from '@/components/JourneyOrder'
 import * as db from '@/lib/db'
+import { addSeriesToJourney } from '@/lib/importOrder'
 import {
-  Cover, Button, Tag, Empty, ErrorBox, ProgressBar, useToast, Unknown, IconButton,
+  Cover, Button, Tag, Empty, ErrorBox, ProgressBar, useToast, Unknown, IconButton, Sheet,
 } from '@/components/ui'
-import { ChevronLeft, CheckIcon, PlayIcon, InfoIcon } from '@/components/Icons'
+import { ChevronLeft, CheckIcon, PlayIcon, InfoIcon, PlusIcon, SearchIcon } from '@/components/Icons'
 import { pct } from '@/lib/format'
 import type { JourneyLevel } from '@/types/db'
 
@@ -30,6 +31,10 @@ export default function JourneyDetail() {
   const [tab, setTab] = useLocal<Tab>('sl.journeyTab', 'order')
   const [level, setLevel] = useState<JourneyLevel>('essential')
   const [saving, setSaving] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const journey = useAsync(() => db.getJourney(slug), [slug])
   const jid = journey.data?.id as string | undefined
@@ -76,6 +81,14 @@ export default function JourneyDetail() {
     [issueIds, bookIds, prog],
   )
 
+  const mine = Boolean(user && journey.data?.user_id && journey.data.user_id === user.id)
+
+  // Searching the catalog server-side: 18,149 series never come to the browser.
+  const found = useAsync(
+    async () => (addOpen && q.trim().length >= 2 ? db.findSeries(q.trim(), 8) : []),
+    [addOpen, q],
+  )
+
   const updateAvailable =
     saved.data && version.data && saved.data.version_id !== version.data.id
 
@@ -86,6 +99,35 @@ export default function JourneyDetail() {
   if (!journey.data) return <Empty title="Journey not found" body={`No journey with the slug “${slug}”.`} />
 
   const j = journey.data
+
+  async function makeCopy() {
+    if (!user) { nav('/signin'); return }
+    if (!jid) return
+    setBusy(true)
+    try {
+      const copy = await db.duplicateJourney(jid, `${j.title} (my version)`)
+      toast.push('Copied — this one is yours to edit')
+      nav(`/journeys/${copy.journey_slug}`)
+    } catch (e) {
+      toast.push(e instanceof Error ? e.message : 'Could not copy', 'err')
+    } finally { setBusy(false) }
+  }
+
+  async function addSeries(seriesId: string, name: string) {
+    if (!activeVersionId) return
+    setBusy(true)
+    try {
+      const res = await addSeriesToJourney(activeVersionId, seriesId, null)
+      entries.reload()
+      setAddOpen(false)
+      setQ('')
+      toast.push(res.asSeries
+        ? `Added ${name} — no issues in the catalog yet, so the series is recorded`
+        : `Added ${res.added} issue${res.added === 1 ? '' : 's'} from ${name}`)
+    } catch (e) {
+      toast.push(e instanceof Error ? e.message : 'Could not add', 'err')
+    } finally { setBusy(false) }
+  }
 
   async function start() {
     if (!user) { nav('/signin'); return }
@@ -260,9 +302,50 @@ export default function JourneyDetail() {
             <div className="flex flex-col gap-2">
               {Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton h-16 rounded-xl" />)}
             </div>
-          ) : visible.length === 0 ? (
+          ) : visible.length === 0 && !mine ? (
             <Empty title="No entries at this level" body="Try Recommended or Complete." />
           ) : (
+          <>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              {mine ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant={editing ? 'primary' : undefined}
+                    onClick={() => {
+                      const next = !editing
+                      setEditing(next)
+                      // Reordering rewrites the whole version, so editing a
+                      // filtered level would submit a partial sequence. Show
+                      // everything while editing.
+                      if (next) setLevel('complete')
+                    }}
+                  >
+                    {editing ? 'Done editing' : 'Edit order'}
+                  </Button>
+                  <Button size="sm" onClick={() => setAddOpen(true)}>
+                    <PlusIcon className="h-3.5 w-3.5" /> Add a series
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" busy={busy} onClick={makeCopy}>
+                  Make a copy I can edit
+                </Button>
+              )}
+              {editing ? (
+                <span className="text-[12px] text-ink-3">
+                  Showing every entry. Drag a series to move the whole run; the arrows
+                  move one issue at a time.
+                </span>
+              ) : null}
+            </div>
+
+            {visible.length === 0 ? (
+              <Empty
+                title="Nothing in this journey yet"
+                body="Add a series to start building the reading order."
+              />
+            ) : (
             <JourneyOrder
               entries={visible}
               hydrated={hydrated.data ?? null}
@@ -272,10 +355,15 @@ export default function JourneyDetail() {
                 if (!id) return
                 try { await prog.toggle(id, e.issue_id ? 'issue' : 'book') } catch { /* surfaced by the hook */ }
               }}
-              canReorder={Boolean(user && j?.user_id && j.user_id === user.id)}
+              canReorder={mine}
+              editing={editing}
               onReorder={async (ids) => {
-                const vid = version.data?.id
+                const vid = activeVersionId
                 if (!vid) return
+                if (ids.length !== (entries.data?.length ?? 0)) {
+                  toast.push('Switch to Complete to reorder — some entries are hidden at this level', 'err')
+                  throw new Error('partial order')
+                }
                 try {
                   await db.reorderJourneyEntries(vid, ids)
                   entries.reload()
@@ -284,7 +372,21 @@ export default function JourneyDetail() {
                   throw err // lets JourneyOrder snap back to the saved order
                 }
               }}
+              onRemove={mine ? async (ids) => {
+                const vid = activeVersionId
+                if (!vid) return
+                try {
+                  const n = await db.removeJourneyEntries(vid, ids)
+                  entries.reload()
+                  toast.push(`Removed ${n} entr${n === 1 ? 'y' : 'ies'}`)
+                } catch (err) {
+                  toast.push(err instanceof Error ? err.message : 'Could not remove', 'err')
+                  throw err
+                }
+              } : undefined}
             />
+            )}
+          </>
           )
         ) : (
           <div className="max-w-2xl space-y-5">
@@ -309,6 +411,60 @@ export default function JourneyDetail() {
           </div>
         )}
       </div>
+
+      {/* ------------------------- add a series --------------------------- */}
+      <Sheet open={addOpen} onClose={() => { setAddOpen(false); setQ('') }} title="Add a series">
+        <label className="flex items-center gap-2 rounded-xl border border-line-hi bg-surface px-3">
+          <SearchIcon className="h-4 w-4 shrink-0 text-ink-3" />
+          <input
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Series name, e.g. Darth Vader"
+            className="min-h-[46px] w-full bg-transparent text-[14px] outline-none placeholder:text-ink-3"
+          />
+        </label>
+
+        <div className="mt-3 flex flex-col gap-1">
+          {q.trim().length < 2 ? (
+            <p className="px-1 text-[12.5px] text-ink-3">
+              Type at least two characters. Every series in the catalog is searchable,
+              not just the ones already loaded.
+            </p>
+          ) : found.loading ? (
+            <div className="flex flex-col gap-1.5">
+              {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-12 rounded-xl" />)}
+            </div>
+          ) : found.data?.length ? (
+            found.data.map((c) => (
+              <button
+                key={c.id} type="button" disabled={busy}
+                onClick={() => addSeries(c.id, `${c.name}${c.volume_year ? ` (${c.volume_year})` : ''}`)}
+                className="focusable flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-left hover:bg-white/[0.05] disabled:opacity-50"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-medium">
+                    {c.name}{c.volume_year ? <span className="text-ink-3"> ({c.volume_year})</span> : null}
+                  </span>
+                  <span className="block truncate text-[11.5px] text-ink-3">
+                    {[c.publisher_name, c.issue_count ? `${c.issue_count} issues` : null]
+                      .filter(Boolean).join(' · ') || 'Unknown publisher'}
+                  </span>
+                </span>
+                <PlusIcon className="h-4 w-4 shrink-0 text-ink-3" />
+              </button>
+            ))
+          ) : (
+            <p className="px-1 text-[12.5px] text-ink-3">No series matched that.</p>
+          )}
+        </div>
+
+        <p className="mt-4 border-t border-line pt-3 text-[12px] leading-relaxed text-ink-3">
+          Issues are added in number order at the end of the journey; move them where
+          you want them afterwards. A series whose issues are not cached yet is fetched
+          on demand, which takes a few seconds.
+        </p>
+      </Sheet>
     </div>
   )
 }

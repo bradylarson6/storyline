@@ -270,3 +270,106 @@ export async function buildJourney(
     entriesWritten: rows.length, linesSkipped: skipped, issuesMissing: missing,
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Composing a journey by hand                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Resolve a series to its issue ids in reading order, fetching from Metron on
+ * demand if the catalog has not cached them yet.
+ *
+ * Returns an empty array when the series genuinely has no issues available --
+ * the caller then records the series itself rather than inventing issues.
+ */
+async function seriesIssueIds(seriesId: string): Promise<string[]> {
+  await ensureIssues(seriesId)
+  const { data, error } = await supabase
+    .from('issues').select('id,number_sort')
+    .eq('series_id', seriesId)
+    .order('number_sort', { ascending: true, nullsFirst: false })
+  if (error) throw error
+  return (data ?? []).map((r) => r.id as string)
+}
+
+/** How a series was added, so the caller can report it honestly. */
+export interface AddedToJourney {
+  added: number
+  /** True when no issues were available and the series itself was recorded. */
+  asSeries: boolean
+}
+
+/**
+ * Append a whole series to a journey version, as issues where we have them.
+ *
+ * `afterSeq` null appends; 0 inserts at the top. Issues rather than a single
+ * series row wherever possible, because progress is tracked per issue and a
+ * reading order is a sequence of things you read, not a list of titles.
+ */
+export async function addSeriesToJourney(
+  versionId: string, seriesId: string, afterSeq: number | null = null,
+): Promise<AddedToJourney> {
+  const ids = await seriesIssueIds(seriesId)
+  if (ids.length === 0) {
+    await db.addJourneyEntries(versionId, afterSeq, [{ kind: 'series', series_id: seriesId }])
+    return { added: 1, asSeries: true }
+  }
+  const n = await db.addJourneyEntries(
+    versionId, afterSeq, ids.map((id) => ({ kind: 'issue' as const, issue_id: id })),
+  )
+  return { added: n, asSeries: false }
+}
+
+/** Append specific issues to a journey version, in the order given. */
+export async function addIssuesToJourney(
+  versionId: string, issueIds: string[], afterSeq: number | null = null,
+): Promise<number> {
+  if (issueIds.length === 0) return 0
+  return db.addJourneyEntries(
+    versionId, afterSeq, issueIds.map((id) => ({ kind: 'issue' as const, issue_id: id })),
+  )
+}
+
+/**
+ * Create a journey from a single series -- the "start a reading order here"
+ * path, as opposed to pasting a whole order.
+ */
+export async function createJourneyFromSeries(
+  userId: string, title: string, seriesId: string,
+): Promise<{ journeyId: string; slug: string; added: number }> {
+  const slug = await uniqueJourneySlug(userId, slugify(title))
+
+  const { data: journey, error: jErr } = await supabase
+    .from('journeys').insert({ user_id: userId, slug, title }).select().single()
+  if (jErr) throw jErr
+
+  const { data: version, error: vErr } = await supabase
+    .from('journey_versions')
+    .insert({ journey_id: journey.id, version: 1, is_current: true,
+              changelog: 'Started from a series.' })
+    .select().single()
+  if (vErr) throw vErr
+
+  const res = await addSeriesToJourney(version.id, seriesId, null)
+  return { journeyId: journey.id, slug, added: res.added }
+}
+
+/**
+ * A slug unique among the caller's journeys AND the curated ones.
+ *
+ * Slug uniqueness in the database is per-user and, separately, among curated
+ * journeys -- but a journey is looked up by slug alone, so two readable rows
+ * sharing one would be ambiguous.
+ */
+async function uniqueJourneySlug(userId: string, base: string): Promise<string> {
+  const { data } = await supabase
+    .from('journeys').select('slug,user_id')
+    .or(`user_id.is.null,user_id.eq.${userId}`)
+  const taken = new Set((data ?? []).map((r) => r.slug as string))
+  if (!taken.has(base)) return base
+  for (let n = 2; n < 500; n += 1) {
+    const candidate = `${base}-${n}`
+    if (!taken.has(candidate)) return candidate
+  }
+  return `${base}-${Date.now()}`
+}

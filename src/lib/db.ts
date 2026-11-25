@@ -163,12 +163,18 @@ export async function listJourneys() {
 }
 
 export async function getJourney(slug: string) {
+  // Slugs are unique per user and, separately, among the curated journeys, so
+  // the same slug can be readable twice -- a copy of a curated journey keeps a
+  // related name. Prefer the caller's own, and never let maybeSingle() throw
+  // on two rows.
   const { data, error } = await supabase
     .from('journeys')
     .select('id,slug,title,user_id,description,audience,objective,speculative_note,cover_url,universes(slug,name),continuities(slug,name)')
-    .eq('slug', slug).maybeSingle()
+    .eq('slug', slug)
+    .order('user_id', { ascending: false, nullsFirst: false })
+    .limit(1)
   if (error) throw error
-  return data
+  return data?.[0] ?? null
 }
 
 export async function getCurrentVersion(journeyId: string) {
@@ -593,4 +599,114 @@ export async function reorderJourneyEntries(versionId: string, orderedEntryIds: 
   })
   if (error) throw error
   return data as number
+}
+
+export interface NewJourneyEntry {
+  kind: 'issue' | 'series' | 'book' | 'edition' | 'story_arc'
+  issue_id?: string | null
+  series_id?: string | null
+  book_id?: string | null
+  edition_id?: string | null
+  story_arc_id?: string | null
+  level?: JourneyLevel
+  optional?: boolean
+  note?: string | null
+}
+
+/**
+ * Insert entries into a version's sequence.
+ *
+ * `afterSeq` 0 puts them at the top, null appends. Through an RPC for the same
+ * reason as the reorder: inserting mid-sequence renumbers the rows after it,
+ * and (version_id, seq) is unique, so it has to happen in one transaction.
+ */
+export async function addJourneyEntries(
+  versionId: string, afterSeq: number | null, items: NewJourneyEntry[],
+) {
+  const { data, error } = await supabase.rpc('add_journey_entries', {
+    p_version_id: versionId, p_after_seq: afterSeq, p_items: items,
+  })
+  if (error) throw error
+  return data as number
+}
+
+/** Remove entries and close the gap, so seq stays contiguous. */
+export async function removeJourneyEntries(versionId: string, entryIds: string[]) {
+  const { data, error } = await supabase.rpc('remove_journey_entries', {
+    p_version_id: versionId, p_entry_ids: entryIds,
+  })
+  if (error) throw error
+  return data as number
+}
+
+/**
+ * Copy a journey into one the caller owns, and return its slug.
+ *
+ * The curated journeys belong to no user, so RLS forbids editing them -- which
+ * is right, they are editorial. Adapting one therefore means owning a copy.
+ */
+export async function duplicateJourney(journeyId: string, title: string | null = null) {
+  const { data, error } = await supabase.rpc('duplicate_journey', {
+    p_journey_id: journeyId, p_title: title,
+  })
+  if (error) throw error
+  const row = Array.isArray(data) ? data[0] : data
+  return row as { journey_id: string; journey_slug: string }
+}
+
+export interface EditableJourney {
+  id: string
+  slug: string
+  title: string
+  version_id: string | null
+}
+
+/**
+ * The caller's own journeys, with the current version to write into.
+ *
+ * Curated journeys are excluded on purpose: RLS forbids editing them, so
+ * offering them as a destination would only produce a failed write.
+ */
+export async function listEditableJourneys(): Promise<EditableJourney[]> {
+  const { data, error } = await supabase
+    .from('journeys')
+    .select('id,slug,title,journey_versions(id,is_current)')
+    .not('user_id', 'is', null)
+    .order('title')
+  if (error) throw error
+  return (data ?? []).map((j) => {
+    const versions = (j.journey_versions ?? []) as { id: string; is_current: boolean }[]
+    return {
+      id: j.id as string,
+      slug: j.slug as string,
+      title: j.title as string,
+      version_id: versions.find((v) => v.is_current)?.id ?? null,
+    }
+  })
+}
+
+export interface SeriesPick {
+  id: string
+  slug: string
+  name: string
+  volume_year: number | null
+  publisher_name: string | null
+  issue_count: number | null
+  status: string
+  score: number
+}
+
+/**
+ * Find series by name for a picker, server-side.
+ *
+ * Reuses match_series_candidates -- the same trigram matcher the paste importer
+ * uses -- because it returns the volume year and publisher, and picking the
+ * right volume is the whole difficulty: "Darth Vader" is two different runs.
+ */
+export async function findSeries(q: string, limit = 8): Promise<SeriesPick[]> {
+  const { data, error } = await supabase.rpc('match_series_candidates', {
+    q, year_hint: null, limit_n: limit,
+  })
+  if (error) throw error
+  return (data ?? []) as SeriesPick[]
 }
