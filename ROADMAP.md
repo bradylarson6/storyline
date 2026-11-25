@@ -52,6 +52,11 @@ Last updated: 2026-11-25
 - Journeys with three levels and version pinning.
 - Issue progress: complete-all, mark-all-through-X.
 - Playlist detail collapsing by series while `position` stays canonical.
+- Journey reading orders collapse by **consecutive** series run, so a crossover
+  stays visibly interleaved; owners can reorder groups by drag (pointer events,
+  so touch works) or with the arrow keys.
+- Paste a reading order to create a journey or playlist: deterministic parsing
+  and trigram matching, with per-row candidate review. No AI.
 - **iPad layout verified at 834×1112**: sidebar replaces the tab bar, filters
   become a permanent left rail, grid reflows to 5 columns.
 - PWA manifest, iOS standalone meta, SPA fallback, security headers.
@@ -63,26 +68,52 @@ Last updated: 2026-11-25
 
 | # | Issue | Severity | Owner |
 |---|---|---|---|
-| 1 | **No issues loaded.** `issues` table is empty, so every series page shows an empty issue list and progress tracking has nothing to track. The per-issue Metron harvest (~1,201 series, carries real cover URLs from `static.metron.cloud`) was never run to completion. | **Blocking** | Claude Code |
-| 2 | **No cover art.** `covers` is empty; every cover is the generated typographic fallback. Resolved by #1. | **Blocking** | Claude Code |
-| 3 | **Zero journeys.** All ten curated journeys unwritten. Journeys tab renders an honest empty state. | High | Claude Code |
-| 4 | **Provenance gap — `explore_*`, `compile_rule_*`, `smart_playlist_*`, `playlist_resolved`, and the `readable_units` / `series_facets` views exist only in the live database.** They are not in `supabase/migrations/`. The database cannot currently be rebuilt from the repo. | **High** | Claude Code |
-| 5 | `scripts/load_catalog.py` reads back series ids without pagination, so PostgREST's 1000-row cap meant only ~1,000 of 18,149 series got `external_ids` and `citations` rows. | Medium | Claude Code |
-| 6 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
-| 7 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. The "Beginner friendly" and "Self-contained" filter chips therefore return zero results. | Medium | Product decision |
-| 8 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
-| 9 | Most screens still have no visual verification — only Home, Explore and Journeys have been looked at in a browser. | Medium | Codex |
-| 10 | No characters, creators, genres or themes loaded, so those facets are empty and character/creator pages have no data. | Medium | Claude Code |
+| 1 | **Journeys cannot be edited by hand.** A journey can only be created by pasting a reading order. There is no "add this series to a journey" action on a series page, no way to add or remove a single issue afterwards, and no reordering of individual issues *within* a group — only whole groups move. The schema supports all of it. | **High** | Claude Code |
+| 2 | **Provenance gap — `explore_*`, `compile_rule_*`, `smart_playlist_*`, `playlist_resolved`, `reorder_journey_entries`, and the `readable_units` / `series_facets` views exist only in the live database.** Not all are in `supabase/migrations/`. The database cannot currently be rebuilt from the repo. | **High** | Claude Code |
+| 3 | **The two curated journeys belong to no user**, so RLS blocks writes to them and the reorder handle does not render. There is no "duplicate to my journeys" action, so their order cannot be adapted. | Medium | Claude Code |
+| 4 | **Catalog depth is shallow by design and uneven in practice.** Issues and covers arrive on demand per series, so a series nobody has opened still has an empty issue list until it is visited. | Medium | Claude Code |
+| 5 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
+| 6 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. The "Beginner friendly" and "Self-contained" filter chips therefore return zero results. | Medium | Product decision |
+| 7 | Eight of the ten curated journeys are still unwritten. | Medium | Claude Code |
+| 8 | No characters, creators, genres or themes loaded, so those facets are empty and character/creator pages have no data. | Medium | Claude Code |
+| 9 | Most screens still have no visual verification — only Home, Explore, Journeys and a journey detail have been looked at in a browser. | Medium | Codex |
+| 10 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
+| 11 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
 
 ### Fixed
+- ~~Reorder handle was inert on touch~~ — it used HTML5 drag-and-drop, which
+  fires no events on touch at all, so it did nothing on iPad. Rebuilt on
+  pointer events (mouse, trackpad, touch, stylus) plus arrow-key reordering.
+  The move test compares against the *neighbour's* midpoint one step at a time;
+  testing every row's midpoint makes rows of differing heights oscillate.
+- ~~No issues loaded / no cover art~~ — there was no issue loader at all, and a
+  2.4-hour pre-harvest was the wrong shape. Replaced by the
+  `fetch-series-issues` Edge Function, which pulls a series' issues and covers
+  from Metron the first time anyone opens it (~4s for a short run).
+- ~~Metron returned 401 from the Edge Function~~ — a trailing whitespace
+  character in the pasted `METRON_USERNAME` secret went straight into the Basic
+  auth header. Credentials are now trimmed. *(Not a bad credential.)*
+- ~~Zero journeys~~ — two curated journeys load, with the verified Vader Down
+  interleaving. Vader Down had been marked `recommended`, so the default
+  Essential view dropped it and showed exactly the out-of-order reading the
+  journey exists to prevent; it is `essential` now.
+- ~~Journey entries labelled "Darth Vader #1 #1"~~ — the provider display string
+  already carried the number. Volume year added, so the 2015 and 2017 runs are
+  distinguishable.
+- ~~`load_catalog.py` read back series ids without pagination~~, so PostgREST's
+  1000-row cap meant only ~1,000 of 18,149 series got `external_ids` and
+  `citations` rows.
 - ~~`explore_predicate` raised `22P02: malformed array literal` for every
   boolean filter flag~~ — `text[] || unknown` resolved as array‖array; fixed
   with explicit `::text` casts. *(This broke Home entirely.)*
 - ~~Explore's default sort surfaced 1,698-issue anthologies~~ — `relevance`
   with an empty query fell through to `issue_count desc`; now recency-first.
 - ~~"Good places to start" rendered the *longest* runs~~ — the beginner-friendly
-  query always returns empty (see issue #7) and fell back to `issues_desc`.
+  query always returns empty (see issue #6) and fell back to `issues_desc`.
 - ~~"1 issues"~~ — two call sites formatted counts inline instead of `plural()`.
+- ~~Series had no cover art of their own~~, only issues did.
+- ~~Duplicate journey prerequisites~~ — the loader had no uniqueness guard;
+  deduped, and `journey_prereq_unique` added.
 
 ---
 
