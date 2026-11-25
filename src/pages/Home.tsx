@@ -101,7 +101,7 @@ export default function Home() {
       {
         ...emptyish(),
         statuses: ['limited', 'completed'],
-        issueCountMin: 1,
+        issueCountMin: 4,
         issueCountMax: 12,
         sort: 'year_desc',
       },

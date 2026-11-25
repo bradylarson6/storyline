@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Cover, ProgressBar, Tag } from './ui'
-import { fmtRun, seriesTitle, statusLabel } from '@/lib/format'
+import { fmtRun, seriesTitle, statusLabel, plural } from '@/lib/format'
 import type { SeriesStatus } from '@/types/db'
 
 export interface SeriesCardData {
@@ -43,7 +43,7 @@ export function SeriesCard({
       <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-tight text-ink">{s.name}</p>
       <p className="mt-0.5 truncate text-[11.5px] text-ink-3">
         {s.volume_year ? s.volume_year : 'Year unknown'}
-        {s.issue_count ? ` · ${s.issue_count} issues` : ''}
+        {s.issue_count ? ` · ${plural(s.issue_count, 'issue')}` : ''}
       </p>
     </Link>
   )
@@ -103,7 +103,7 @@ export function SeriesMeta({
     <div className="flex flex-wrap items-center gap-1.5">
       {publisher ? <Tag>{publisher}</Tag> : null}
       <Tag>{fmtRun(start ?? null, end ?? null, (status ?? 'unknown') as SeriesStatus)}</Tag>
-      <Tag>{issueCount != null ? `${issueCount} issues` : 'Issue count unknown'}</Tag>
+      <Tag>{issueCount != null ? plural(issueCount, 'issue') : 'Issue count unknown'}</Tag>
       <Tag>{statusLabel[(status ?? 'unknown') as SeriesStatus]}</Tag>
     </div>
   )
