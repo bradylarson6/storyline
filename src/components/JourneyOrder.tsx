@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cover, ProgressBar, Tag } from '@/components/ui'
 import { ChevronIcon, CheckIcon } from '@/components/Icons'
@@ -67,7 +67,7 @@ interface Props {
   isDone: (id: string) => boolean
   onToggle?: (entry: JourneyEntryRow) => void
   canReorder: boolean
-  onReorder?: (orderedEntryIds: string[]) => void
+  onReorder?: (orderedEntryIds: string[]) => void | Promise<void>
 }
 
 export function JourneyOrder({ entries, hydrated, isDone, onToggle, canReorder, onReorder }: Props) {
@@ -75,11 +75,26 @@ export function JourneyOrder({ entries, hydrated, isDone, onToggle, canReorder, 
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [order, setOrder] = useState<Group[] | null>(null)
   const [dragKey, setDragKey] = useState<string | null>(null)
-  const [overKey, setOverKey] = useState<string | null>(null)
   const dirty = useRef(false)
+
+  // Pointer-event drag rather than HTML5 drag-and-drop: the HTML5 API does not
+  // fire on touch at all, so on iPad the handle was inert. Pointer events cover
+  // mouse, trackpad, touch and stylus with one code path.
+  const dragging = useRef<string | null>(null)
+  const rows = useRef(new Map<string, HTMLLIElement>())
 
   const computed = useMemo(() => groupEntries(entries, hydrated), [entries, hydrated])
   const groups = order ?? computed
+
+  // A saved reorder reloads the entries, which come back in the new order, so
+  // the local order stays correct and is kept to avoid a flicker. But if the
+  // SET of entries changes -- an entry added or removed, here or elsewhere --
+  // the local order is stale and would hide the change. Drop it then.
+  const idSet = useMemo(
+    () => computed.flatMap((g) => g.entries.map((e) => e.id)).sort().join(','),
+    [computed],
+  )
+  useEffect(() => { setOrder(null); dirty.current = false }, [idSet])
 
   // running position so numbers stay continuous across collapsed groups
   const startIndex = useMemo(() => {
@@ -89,22 +104,76 @@ export function JourneyOrder({ entries, hydrated, isDone, onToggle, canReorder, 
     return m
   }, [groups])
 
-  function move(from: string, to: string) {
-    if (from === to) return
+  function moveToIndex(key: string, to: number) {
     const next = [...groups]
-    const fi = next.findIndex((g) => g.key === from)
-    const ti = next.findIndex((g) => g.key === to)
-    if (fi < 0 || ti < 0) return
-    const [g] = next.splice(fi, 1)
-    next.splice(ti, 0, g)
+    const from = next.findIndex((g) => g.key === key)
+    if (from < 0 || to < 0 || to >= next.length || from === to) return
+    const [g] = next.splice(from, 1)
+    next.splice(to, 0, g)
     setOrder(next)
     dirty.current = true
   }
 
   function commit() {
+    dragging.current = null
+    setDragKey(null)
     if (!dirty.current || !onReorder) return
-    onReorder((order ?? computed).flatMap((g) => g.entries.map((e) => e.id)))
     dirty.current = false
+    // If the write is refused -- not the owner, offline -- snap back to the
+    // server's order rather than leaving the reader looking at a sequence that
+    // was never saved.
+    Promise.resolve(onReorder((order ?? computed).flatMap((g) => g.entries.map((e) => e.id))))
+      .catch(() => setOrder(null))
+  }
+
+  function onHandleDown(ev: React.PointerEvent<HTMLElement>, key: string) {
+    // Claim the pointer so moves keep arriving even once it leaves the handle,
+    // and so the page does not scroll out from under the drag on touch.
+    ev.preventDefault()
+    dragging.current = key
+    setDragKey(key)
+    // Capture is an optimisation, not a requirement: without it a fast drag
+    // that outruns the handle stops early. Never let it abort the drag.
+    try { ev.currentTarget.setPointerCapture(ev.pointerId) } catch { /* no capture */ }
+  }
+
+  function onHandleMove(ev: React.PointerEvent<HTMLElement>) {
+    const key = dragging.current
+    if (!key) return
+    ev.preventDefault()
+
+    const at = groups.findIndex((g) => g.key === key)
+    if (at < 0) return
+
+    // Compare against the NEIGHBOUR's midpoint, one step at a time, and never
+    // against the dragged row itself. Testing every row's midpoint instead
+    // makes the list oscillate: once two rows of different heights swap, the
+    // pointer lands back inside the old row's half and the test flips again.
+    // After a one-step neighbour swap the pointer is always short of the next
+    // threshold, so the order settles.
+    const mid = (i: number) => {
+      const el = rows.current.get(groups[i].key)
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      return r.top + r.height / 2
+    }
+
+    const up = at > 0 ? mid(at - 1) : null
+    if (up !== null && ev.clientY < up) { moveToIndex(key, at - 1); return }
+    const down = at < groups.length - 1 ? mid(at + 1) : null
+    if (down !== null && ev.clientY > down) moveToIndex(key, at + 1)
+  }
+
+  function onHandleKey(ev: React.KeyboardEvent<HTMLElement>, key: string) {
+    // Keyboard reordering is not a nicety: it is the only way to do this
+    // without a pointer, and it is exact where a drag is approximate.
+    const dir = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0
+    if (!dir) return
+    ev.preventDefault()
+    const from = groups.findIndex((g) => g.key === key)
+    if (from < 0) return
+    moveToIndex(key, from + dir)
+    commit()
   }
 
   return (
@@ -131,7 +200,7 @@ export function JourneyOrder({ entries, hydrated, isDone, onToggle, canReorder, 
           ))}
         </ol>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className={`flex flex-col gap-1 ${dragKey ? 'select-none' : ''}`}>
           {groups.map((g) => {
             const single = g.entries.length === 1
             const isOpen = open[g.key] ?? single
@@ -144,23 +213,26 @@ export function JourneyOrder({ entries, hydrated, isDone, onToggle, canReorder, 
             return (
               <li
                 key={g.key}
-                onDragOver={(ev) => { if (dragKey) { ev.preventDefault(); setOverKey(g.key) } }}
-                onDrop={(ev) => { ev.preventDefault(); if (dragKey) move(dragKey, g.key); setDragKey(null); setOverKey(null); commit() }}
+                ref={(el) => { if (el) rows.current.set(g.key, el); else rows.current.delete(g.key) }}
                 className={`rounded-xl border transition-colors ${
-                  overKey === g.key && dragKey !== g.key
-                    ? 'border-accent/70 bg-accent/5'
+                  dragKey === g.key
+                    ? 'border-accent/70 bg-accent/10 shadow-lg'
                     : 'border-transparent'
                 }`}
               >
                 <div className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.04]">
                   {canReorder && (
                     <span
-                      draggable
-                      onDragStart={() => setDragKey(g.key)}
-                      onDragEnd={() => { setDragKey(null); setOverKey(null); commit() }}
-                      title="Drag to reorder"
+                      role="button"
+                      tabIndex={0}
+                      onPointerDown={(ev) => onHandleDown(ev, g.key)}
+                      onPointerMove={onHandleMove}
+                      onPointerUp={commit}
+                      onPointerCancel={commit}
+                      onKeyDown={(ev) => onHandleKey(ev, g.key)}
+                      title="Drag, or use the arrow keys, to reorder"
                       className="focusable -ml-1 cursor-grab touch-none select-none px-1 text-ink-3 active:cursor-grabbing"
-                      aria-label={`Reorder ${g.label}`}
+                      aria-label={`Reorder ${g.label}. Use arrow up and arrow down to move it.`}
                     >
                       <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden>
                         <circle cx="7" cy="5" r="1.4" /><circle cx="13" cy="5" r="1.4" />

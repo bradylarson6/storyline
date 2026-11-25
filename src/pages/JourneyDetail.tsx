@@ -281,6 +281,7 @@ export default function JourneyDetail() {
                   entries.reload()
                 } catch (err) {
                   toast.push(err instanceof Error ? err.message : 'Could not save the new order', 'err')
+                  throw err // lets JourneyOrder snap back to the saved order
                 }
               }}
             />
