@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "essential-darth-vader",
+    "title": "Essential Darth Vader",
+    "universe": "star-wars",
+    "continuity": "canon",
+    "version": 1,
+    "description": "Marvel's post-2015 Vader, picked up moments after the first Death Star falls. A Sith Lord in disgrace, clawing his way back into the Emperor's favour while running his own investigation behind his master's back.",
+    "audience": "Anyone who has seen the original trilogy. No prior comics needed.",
+    "objective": "Read the two definitive Canon Darth Vader runs in publication order, with the Vader Down crossover interleaved in its correct sequence.",
+    "levels": ["essential", "recommended", "complete"],
+    "prerequisites": [
+      { "kind": "film", "label": "Star Wars: Episode IV - A New Hope" }
+    ],
+    "order_rationale": "Publication order. Both runs were written to be read as released, and Vader Down alternates between two monthly titles, so the crossover issues must be interleaved rather than read series-by-series. Reading Darth Vader (2015) #13-15 consecutively and then doubling back to Star Wars #13-14 reveals events out of sequence.",
+    "sources": [
+      { "name": "ComicBookWire - Vader Down Reading Order", "url": "https://www.comicbookwire.com/reading-order/marvel/vader-down/", "retrieved": "2026-11-25" },
+      { "name": "Wikipedia - Star Wars (2015 comic book)", "url": "https://en.wikipedia.org/wiki/Star_Wars_(2015_comic_book)", "retrieved": "2026-11-25" }
+    ],
+    "confidence": "partial",
+    "verification_notes": "Crossover sequence (Vader Down #1 -> Darth Vader #13 -> Star Wars #13 -> Darth Vader #14 -> Star Wars #14 -> Darth Vader #15) is confirmed by ComicBookWire and a second independent summary; the Wookieepedia article returned HTTP 402 and could not be used as a third check. ComicBookWire's prose says 'these six issues' while listing five - the omitted issue is the Vader Down #1 one-shot, which it files separately as a collected edition. Issue counts and per-issue dates are NOT yet verified against Metron; do not treat them as final until the catalog load confirms them.",
+    "entries": [
+      { "seq": 1,  "level": "essential",   "optional": false, "kind": "series", "series_slug": "darth-vader-2015", "issue_range": "1-12",
+        "note": "Kieron Gillen and Salvador Larroca. Vader in disgrace after the Death Star, running a private operation against his own master." },
+
+      { "seq": 2,  "level": "recommended", "optional": false, "kind": "issue", "series_slug": "star-wars-vader-down-2015", "issue_number": "1",
+        "note": "Vader Down opens here. The crossover alternates between two titles from this point." },
+      { "seq": 3,  "level": "essential",   "optional": false, "kind": "issue", "series_slug": "darth-vader-2015", "issue_number": "13", "note": null },
+      { "seq": 4,  "level": "recommended", "optional": false, "kind": "issue", "series_slug": "star-wars-2015",   "issue_number": "13",
+        "note": "Crossover chapter from the main Star Wars title." },
+      { "seq": 5,  "level": "essential",   "optional": false, "kind": "issue", "series_slug": "darth-vader-2015", "issue_number": "14", "note": null },
+      { "seq": 6,  "level": "recommended", "optional": false, "kind": "issue", "series_slug": "star-wars-2015",   "issue_number": "14",
+        "note": "Crossover chapter from the main Star Wars title." },
+      { "seq": 7,  "level": "essential",   "optional": false, "kind": "issue", "series_slug": "darth-vader-2015", "issue_number": "15",
+        "note": "Vader Down concludes." },
+
+      { "seq": 8,  "level": "essential",   "optional": false, "kind": "series", "series_slug": "darth-vader-2015", "issue_range": "16-25",
+        "note": "The run's final act and its consequences for Vader's standing with the Emperor." },
+
+      { "seq": 9,  "level": "essential",   "optional": false, "kind": "series", "series_slug": "darth-vader-2017", "issue_range": "1-25",
+        "note": "Charles Soule and Giuseppe Camuncoli. Set immediately after Revenge of the Sith: the construction of the red lightsaber and Vader's first years as the Emperor's enforcer. Reads independently of the 2015 run." }
+    ]
+  }
+]
