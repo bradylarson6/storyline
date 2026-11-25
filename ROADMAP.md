@@ -68,19 +68,29 @@ Last updated: 2026-11-25
 
 | # | Issue | Severity | Owner |
 |---|---|---|---|
-| 1 | **Journeys cannot be edited by hand.** A journey can only be created by pasting a reading order. There is no "add this series to a journey" action on a series page, no way to add or remove a single issue afterwards, and no reordering of individual issues *within* a group — only whole groups move. The schema supports all of it. | **High** | Claude Code |
-| 2 | **Provenance gap — `explore_*`, `compile_rule_*`, `smart_playlist_*`, `playlist_resolved`, `reorder_journey_entries`, and the `readable_units` / `series_facets` views exist only in the live database.** Not all are in `supabase/migrations/`. The database cannot currently be rebuilt from the repo. | **High** | Claude Code |
-| 3 | **The two curated journeys belong to no user**, so RLS blocks writes to them and the reorder handle does not render. There is no "duplicate to my journeys" action, so their order cannot be adapted. | Medium | Claude Code |
-| 4 | **Catalog depth is shallow by design and uneven in practice.** Issues and covers arrive on demand per series, so a series nobody has opened still has an empty issue list until it is visited. | Medium | Claude Code |
-| 5 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
-| 6 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. The "Beginner friendly" and "Self-contained" filter chips therefore return zero results. | Medium | Product decision |
-| 7 | Eight of the ten curated journeys are still unwritten. | Medium | Claude Code |
-| 8 | No characters, creators, genres or themes loaded, so those facets are empty and character/creator pages have no data. | Medium | Claude Code |
-| 9 | Most screens still have no visual verification — only Home, Explore, Journeys and a journey detail have been looked at in a browser. | Medium | Codex |
-| 10 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
-| 11 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
+| 1 | **No account exists.** `auth.users` is empty, so nothing needing a signed-in user — your own journeys, playlists, reading progress, journey editing — has ever been exercised by a real account. Sign-up requires email confirmation (`mailer_autoconfirm` is off), so a test account cannot be created without receiving the mail. **Brady needs to sign up before any of it can be verified.** | **Blocks verification** | Brady |
+| 2 | **Provenance gap — `explore_*`, `compile_rule_*`, `smart_playlist_*`, `playlist_resolved`, and the `readable_units` / `series_facets` views exist only in the live database.** The repo now holds two migration files; these objects are in neither. The database cannot be rebuilt from the repo. | **High** | Claude Code |
+| 3 | **Catalog depth is shallow by design and uneven in practice.** Issues and covers arrive on demand per series, so a series nobody has opened still has an empty issue list until it is visited. | Medium | Claude Code |
+| 4 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
+| 5 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. The "Beginner friendly" and "Self-contained" filter chips therefore return zero results. | Medium | Product decision |
+| 6 | Eight of the ten curated journeys are still unwritten. | Medium | Claude Code |
+| 7 | No characters, creators, genres or themes loaded, so those facets are empty and character/creator pages have no data. | Medium | Claude Code |
+| 8 | Most screens still have no visual verification — only Home, Explore, Journeys and a journey detail have been looked at in a browser. | Medium | Codex |
+| 9 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
+| 10 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
 
 ### Fixed
+- ~~A journey could only be created by pasting, never edited~~ — entries can now
+  be added (from the journey page or a series page), removed, and moved one
+  issue at a time or a whole series run at a time. `add_journey_entries` /
+  `remove_journey_entries` renumber transactionally, because `(version_id, seq)`
+  is unique and a half-renumbered reading order is a corrupted one.
+  **Verified at the SQL layer** — mid-sequence insert, append, insert-at-top,
+  removal with gap-closing, RLS refusal, and rollback of a refused write — but
+  **not yet in the browser**, which needs an account (issue #1).
+- ~~The curated journeys could not be adapted~~ — `duplicate_journey` copies one
+  into a journey you own, which is what makes an editorial order a starting
+  point rather than a dead end.
 - ~~Reorder handle was inert on touch~~ — it used HTML5 drag-and-drop, which
   fires no events on touch at all, so it did nothing on iPad. Rebuilt on
   pointer events (mouse, trackpad, touch, stylus) plus arrow-key reordering.
@@ -109,7 +119,7 @@ Last updated: 2026-11-25
 - ~~Explore's default sort surfaced 1,698-issue anthologies~~ — `relevance`
   with an empty query fell through to `issue_count desc`; now recency-first.
 - ~~"Good places to start" rendered the *longest* runs~~ — the beginner-friendly
-  query always returns empty (see issue #6) and fell back to `issues_desc`.
+  query always returns empty (see issue #5) and fell back to `issues_desc`.
 - ~~"1 issues"~~ — two call sites formatted counts inline instead of `plural()`.
 - ~~Series had no cover art of their own~~, only issues did.
 - ~~Duplicate journey prerequisites~~ — the loader had no uniqueness guard;
