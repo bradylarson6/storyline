@@ -25,6 +25,27 @@ under consideration as a Phase 3 exception — see `ROADMAP.md`.)
 It must feel like an established consumer entertainment product, **not an
 administrative dashboard**.
 
+### What this is actually for
+
+Storyline exists because **the Marvel Comics app does not organize Brady's
+reading well enough.** That is the problem being solved. Everything else is in
+service of it.
+
+Consequences for prioritisation — apply these when trading one feature off
+against another:
+
+- **Organization beats discovery.** Library, playlists, journeys and reading
+  progress are the product. Explore is support.
+- **Search beats browse.** He arrives knowing what he wants ("the 2017 Darth
+  Vader run"), not looking for inspiration. Search covers all 18,149 series;
+  browsing 18,149 series is not a goal and never was.
+- **Catalog depth matters only where he reads.** A few hundred Marvel and
+  Star Wars series with real issue lists and cover art is worth far more than
+  18,149 series with neither. Breadth serves search; depth serves reading.
+- **The acceptance test is a workflow, not a screen:** find a series, add it to
+  a playlist, mark issues read, and see that progress reflected everywhere that
+  issue appears. If that round-trip is not solid, nothing else matters.
+
 ---
 
 ## 2. Architecture and stack
