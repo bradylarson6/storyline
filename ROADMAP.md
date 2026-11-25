@@ -69,7 +69,7 @@ Last updated: 2026-11-25
 | # | Issue | Severity | Owner |
 |---|---|---|---|
 | 1 | **No account exists.** `auth.users` is empty, so nothing needing a signed-in user — your own journeys, playlists, reading progress, journey editing — has ever been exercised by a real account. Sign-up requires email confirmation (`mailer_autoconfirm` is off), so a test account cannot be created without receiving the mail. **Brady needs to sign up before any of it can be verified.** | **Blocks verification** | Brady |
-| 2 | **Provenance gap — `explore_*`, `compile_rule_*`, `smart_playlist_*`, `playlist_resolved`, and the `readable_units` / `series_facets` views exist only in the live database.** The repo now holds two migration files; these objects are in neither. The database cannot be rebuilt from the repo. | **High** | Claude Code |
+| 2 | **A rebuild from the repo has never been rehearsed.** `supabase/migrations/20261124000000_baseline_schema.sql` now holds the whole schema (65 tables, 18 enums, 66 policies, 30 functions, 2 views, 13 triggers, 41 indexes), exported from the live database, and the two later migrations are idempotent so they replay cleanly on top. But it has not been run against an empty database — that needs a Supabase branch or a local stack, neither of which has been set up. Column comments and non-default collations are not captured. | Medium | Claude Code |
 | 3 | **Catalog depth is shallow by design and uneven in practice.** Issues and covers arrive on demand per series, so a series nobody has opened still has an empty issue list until it is visited. | Medium | Claude Code |
 | 4 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
 | 5 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. The "Beginner friendly" and "Self-contained" filter chips therefore return zero results. | Medium | Product decision |
@@ -80,6 +80,13 @@ Last updated: 2026-11-25
 | 10 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
 
 ### Fixed
+- ~~The database could not be rebuilt from the repo~~ — the repo held two
+  migrations and not one `create table`; every table, enum, index, constraint,
+  trigger, policy and function existed only in the live project, so nothing
+  could be reviewed as a diff. Now exported as a baseline migration, generated
+  from the system catalogs so function, view, trigger, constraint and index
+  text is verbatim rather than retyped. Counts were cross-checked against the
+  live catalogs and match exactly. See issue #2 for what remains.
 - ~~A journey could only be created by pasting, never edited~~ — entries can now
   be added (from the journey page or a series page), removed, and moved one
   issue at a time or a whole series run at a time. `add_journey_entries` /
