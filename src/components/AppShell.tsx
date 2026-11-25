@@ -1,0 +1,166 @@
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import {
+  HomeIcon, CompassIcon, RouteIcon, LibraryIcon, SearchIcon, UserIcon,
+} from './Icons'
+import { useAuth } from '@/hooks/useAuth'
+import { useAsync } from '@/hooks/useAsync'
+import * as db from '@/lib/db'
+import { SearchOverlay } from './SearchOverlay'
+
+const NAV = [
+  { to: '/', label: 'Home', Icon: HomeIcon, end: true },
+  { to: '/explore', label: 'Explore', Icon: CompassIcon, end: false },
+  { to: '/journeys', label: 'Journeys', Icon: RouteIcon, end: false },
+  { to: '/library', label: 'Library', Icon: LibraryIcon, end: false },
+]
+
+function Wordmark({ className = '' }: { className?: string }) {
+  return (
+    <Link to="/" className={`focusable flex items-center gap-2 ${className}`}>
+      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" aria-hidden>
+        <path d="M4 17.5 10 5h2.6l-6 12.5z" fill="var(--accent)" />
+        <path d="M10.5 17.5 16.5 5H19l-6 12.5z" fill="var(--accent)" opacity=".55" />
+      </svg>
+      <span className="text-[17px] font-extrabold tracking-tight">Storyline</span>
+    </Link>
+  )
+}
+
+/**
+ * Phone: persistent bottom tab bar honouring env(safe-area-inset-bottom).
+ * Tablet / desktop: a persistent left sidebar with pinned playlists — a real
+ * layout for the larger canvas, not a stretched phone.
+ */
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth()
+  const loc = useLocation()
+  const [searchOpen, setSearchOpen] = useState(false)
+
+  // Global search is reachable from anywhere, including by keyboard.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && e.target === document.body)) {
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => { setSearchOpen(false) }, [loc.pathname])
+
+  const pinned = useAsync(
+    async () => (user ? (await db.listPlaylists()).filter((p) => p.pinned).slice(0, 8) : []),
+    [user?.id],
+  )
+
+  return (
+    <div className="min-h-dvh md:flex">
+      {/* ---------------------------- sidebar (md+) ------------------------- */}
+      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-line bg-elev/60 px-3 py-5 md:flex lg:w-[256px]">
+        <Wordmark className="mb-6 px-2" />
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          className="focusable mb-5 flex h-11 w-full items-center gap-2.5 rounded-xl border border-line-hi bg-surface px-3 text-left text-[13.5px] text-ink-3 transition-colors hover:bg-surface-hi"
+        >
+          <SearchIcon className="h-[18px] w-[18px]" />
+          <span className="flex-1">Search</span>
+          <kbd className="rounded border border-line px-1.5 py-0.5 text-[10px] font-semibold text-ink-3">⌘K</kbd>
+        </button>
+
+        <nav className="flex flex-col gap-0.5">
+          {NAV.map(({ to, label, Icon, end }) => (
+            <NavLink
+              key={to} to={to} end={end}
+              className={({ isActive }) =>
+                `focusable flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[14px] font-semibold transition-colors ${
+                  isActive ? 'bg-accent/12 text-accent' : 'text-ink-2 hover:bg-white/[0.05] hover:text-ink'
+                }`}
+            >
+              <Icon className="h-[21px] w-[21px]" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+
+        {pinned.data && pinned.data.length > 0 ? (
+          <div className="mt-7 min-h-0 flex-1 overflow-y-auto">
+            <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-ink-3">Pinned</p>
+            <div className="flex flex-col gap-0.5">
+              {pinned.data.map((p) => (
+                <Link
+                  key={p.id} to={`/playlist/${p.id}`}
+                  className="focusable truncate rounded-lg px-3 py-2 text-[13px] text-ink-2 hover:bg-white/[0.05] hover:text-ink"
+                >
+                  {p.name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : <div className="flex-1" />}
+
+        <Link
+          to="/settings"
+          className="focusable mt-4 flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[13.5px] font-medium text-ink-2 hover:bg-white/[0.05] hover:text-ink"
+        >
+          <UserIcon className="h-[19px] w-[19px]" />
+          <span className="truncate">{user ? (user.email ?? 'Account') : 'Sign in'}</span>
+        </Link>
+      </aside>
+
+      {/* ------------------------------ main ------------------------------- */}
+      <div className="min-w-0 flex-1">
+        {/* phone top bar */}
+        <header className="glass sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line px-4 md:hidden">
+          <Wordmark />
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button" aria-label="Search" onClick={() => setSearchOpen(true)}
+              className="focusable grid h-10 w-10 place-items-center rounded-full text-ink-2 hover:bg-white/[0.07] hover:text-ink"
+            >
+              <SearchIcon />
+            </button>
+            <Link
+              to="/settings" aria-label="Account"
+              className="focusable grid h-10 w-10 place-items-center rounded-full text-ink-2 hover:bg-white/[0.07] hover:text-ink"
+            >
+              <UserIcon />
+            </Link>
+          </div>
+        </header>
+
+        <main className="pb-[calc(var(--safe-b)+72px)] md:pb-10">{children}</main>
+      </div>
+
+      {/* --------------------------- bottom nav (phone) --------------------- */}
+      <nav
+        className="glass fixed inset-x-0 bottom-0 z-50 border-t border-line md:hidden"
+        style={{ paddingBottom: 'var(--safe-b)' }}
+      >
+        <div className="flex h-[58px] items-stretch">
+          {NAV.map(({ to, label, Icon, end }) => (
+            <NavLink
+              key={to} to={to} end={end}
+              className={({ isActive }) =>
+                `focusable flex flex-1 flex-col items-center justify-center gap-[3px] transition-colors ${
+                  isActive ? 'text-accent' : 'text-ink-3'
+                }`}
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
+                  <span className="text-[10.5px] font-semibold tracking-tight">{label}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+
+      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
+    </div>
+  )
+}

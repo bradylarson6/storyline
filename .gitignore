@@ -6,3 +6,6 @@ dist-ssr
 .DS_Store
 .netlify
 .vite
+
+# Harvested provider data (large, regenerable via scripts/harvest_metron.py)
+data/metron/

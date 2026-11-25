@@ -16,6 +16,7 @@ export default {
         accent: 'var(--accent)',
         'accent-hi': 'var(--accent-hover)',
         progress: 'var(--progress)',
+        done: 'var(--done)',
       },
       fontFamily: { sans: ['Inter var', 'Inter', 'system-ui', '-apple-system', 'sans-serif'] },
       borderRadius: { xl: '14px', '2xl': '18px' },
