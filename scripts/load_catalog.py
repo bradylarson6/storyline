@@ -2,9 +2,11 @@
 """
 Load harvested Metron data into Supabase via PostgREST.
 
-Auth: none in this file. The session's network proxy injects the stored
-service_role credential into requests to the Supabase host, so no key is read
-from the environment, written to disk, or committed.
+Auth: SUPABASE_SERVICE_ROLE_KEY, read from the environment or from a gitignored
+.env.local at the repo root. Falls back to the "proxy-injected" placeholder so
+the script still works inside a container whose network proxy supplies the
+credential. The key bypasses row-level security entirely -- never commit it and
+never prefix it with VITE_.
 
 Honesty rules enforced here:
   * No rating fields are ever written. Metron exposes community ratings; we do
@@ -16,13 +18,42 @@ Honesty rules enforced here:
 """
 import json, os, re, sys, time, urllib.error, urllib.request
 
-BASE = "https://bbhtkpyrbytjgiwnnulv.supabase.co/rest/v1"
+def _load_env_file(name=".env.local"):
+    """Read KEY=VALUE lines from a gitignored env file at the repo root.
+
+    Kept dependency-free on purpose: these scripts must run from a bare
+    checkout. Values already present in the real environment win, so CI and
+    the cloud container are unaffected.
+    """
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(here, name)
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, _, v = line.partition("=")
+            k, v = k.strip(), v.strip().strip('"').strip("'")
+            os.environ.setdefault(k, v)
+
+
+_load_env_file()
+
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+BASE = os.environ.get(
+    "SUPABASE_URL", "https://bbhtkpyrbytjgiwnnulv.supabase.co").rstrip("/") + "/rest/v1"
+_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "proxy-injected")
 HDRS = {
-    "apikey": "proxy-injected",      # replaced by the network proxy
+    "apikey": _KEY,
     "Content-Type": "application/json",
     "Accept": "application/json",
 }
-DATA = os.environ.get("HARVEST_DIR", "/home/user/storyline/data/metron")
+if _KEY != "proxy-injected":
+    HDRS["Authorization"] = f"Bearer {_KEY}"
+DATA = os.environ.get("HARVEST_DIR", os.path.join(_REPO, "data", "metron"))
 
 
 def req(method, path, payload=None, prefer=None, tries=4):

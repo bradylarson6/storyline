@@ -6,29 +6,65 @@ Why a harvest step at all: Metron rate-limits at 20 requests/minute (burst) and
 5000/day (sustained), so ingestion has to be paced and resumable. Harvesting to
 disk first means a failed load can be retried without re-spending the quota.
 
-Credentials: none are read here. metron.cloud requests are authenticated by the
-session's network proxy, which injects the stored HTTP Basic credential. Nothing
-secret is ever written to disk or to the repo.
+Credentials: METRON_USERNAME and METRON_PASSWORD, read from the environment or
+from a gitignored .env.local at the repo root. Metron authenticates with HTTP
+Basic. If neither is set the request is sent unauthenticated, which is correct
+inside a container whose network proxy injects the credential. Nothing secret is
+written to disk or to the repo.
 
 Usage:
   harvest_metron.py series            # all series list pages  (~182 requests)
   harvest_metron.py issues           # issue lists for selected series
   harvest_metron.py detail           # series detail for selected series
 """
-import json, os, sys, time, urllib.error, urllib.request
+import base64, json, os, sys, time, urllib.error, urllib.request
 
-OUT = os.environ.get("HARVEST_DIR", "/home/user/storyline/data/metron")
+def _load_env_file(name=".env.local"):
+    """Read KEY=VALUE lines from a gitignored env file at the repo root.
+
+    Kept dependency-free on purpose: these scripts must run from a bare
+    checkout. Values already present in the real environment win, so CI and
+    the cloud container are unaffected.
+    """
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(here, name)
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, _, v = line.partition("=")
+            k, v = k.strip(), v.strip().strip('"').strip("'")
+            os.environ.setdefault(k, v)
+
+
+_load_env_file()
+
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.environ.get("HARVEST_DIR", os.path.join(_REPO, "data", "metron"))
 API = "https://metron.cloud/api"
 # 20/min burst; stay well under it.
 SLEEP = float(os.environ.get("HARVEST_SLEEP", "3.6"))
 UA = "Storyline/0.1 (catalog ingestion; contact via repository owner)"
+
+_USER = os.environ.get("METRON_USERNAME")
+_PASS = os.environ.get("METRON_PASSWORD")
+if _USER and _PASS:
+    _AUTH = "Basic " + base64.b64encode(f"{_USER}:{_PASS}".encode()).decode()
+else:
+    _AUTH = None  # proxy-injected inside the cloud container
 
 os.makedirs(OUT, exist_ok=True)
 
 
 def get(url, tries=5):
     for n in range(tries):
-        req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": UA})
+        _h = {"Accept": "application/json", "User-Agent": UA}
+        if _AUTH:
+            _h["Authorization"] = _AUTH
+        req = urllib.request.Request(url, headers=_h)
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.load(r)
@@ -38,6 +74,11 @@ def get(url, tries=5):
                 print(f"  429, sleeping {wait}s", flush=True)
                 time.sleep(wait)
                 continue
+            if e.code in (401, 403):
+                raise SystemExit(
+                    "Metron rejected the credentials (HTTP %d).\n"
+                    "Set METRON_USERNAME and METRON_PASSWORD in .env.local "
+                    "(gitignored) or in the environment." % e.code)
             if e.code in (500, 502, 503, 504):
                 time.sleep(5 * (n + 1))
                 continue

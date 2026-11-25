@@ -10,3 +10,4 @@ dist-ssr
 # Harvested provider data (large, regenerable via scripts/harvest_metron.py)
 data/metron/
 *.tsbuildinfo
+data/metron/
