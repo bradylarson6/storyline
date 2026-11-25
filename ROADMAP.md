@@ -68,7 +68,7 @@ Last updated: 2026-11-25
 
 | # | Issue | Severity | Owner |
 |---|---|---|---|
-| 1 | **No account exists.** `auth.users` is empty, so nothing needing a signed-in user — your own journeys, playlists, reading progress, journey editing — has ever been exercised by a real account. Sign-up requires email confirmation (`mailer_autoconfirm` is off), so a test account cannot be created without receiving the mail. **Brady needs to sign up before any of it can be verified.** | **Blocks verification** | Brady |
+| 1 | **Auth redirect URL is wrong.** Supabase's Site URL is `http://localhost:3000`, where nothing runs — the app is on `:5173` locally and at `storyline-reading.netlify.app`. Confirmation and magic-link emails therefore land on a dead page; the account is confirmed server-side, so it looks broken while having worked. Fix in Supabase → Authentication → URL Configuration: Site URL `https://storyline-reading.netlify.app`, redirect URLs `http://localhost:5173/**` and `https://storyline-reading.netlify.app/**`. | **High** | Brady |
 | 2 | **A rebuild from the repo has never been rehearsed.** `supabase/migrations/20261124000000_baseline_schema.sql` now holds the whole schema (65 tables, 18 enums, 66 policies, 30 functions, 2 views, 13 triggers, 41 indexes), exported from the live database, and the two later migrations are idempotent so they replay cleanly on top. But it has not been run against an empty database — that needs a Supabase branch or a local stack, neither of which has been set up. Column comments and non-default collations are not captured. | Medium | Claude Code |
 | 3 | **Catalog depth is shallow by design and uneven in practice.** Issues and covers arrive on demand per series, so a series nobody has opened still has an empty issue list until it is visited. | Medium | Claude Code |
 | 4 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
@@ -78,6 +78,7 @@ Last updated: 2026-11-25
 | 8 | Most screens still have no visual verification — only Home, Explore, Journeys and a journey detail have been looked at in a browser. | Medium | Codex |
 | 9 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
 | 10 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
+| 11 | A session token for the one account was pasted into a chat transcript during verification on 2026-11-25. The access token expires an hour after issue, but the refresh token should be revoked (Supabase → Authentication → Users → sign out) or the password changed. | Medium | Brady |
 
 ### Fixed
 - ~~The database could not be rebuilt from the repo~~ — the repo held two
@@ -92,9 +93,13 @@ Last updated: 2026-11-25
   issue at a time or a whole series run at a time. `add_journey_entries` /
   `remove_journey_entries` renumber transactionally, because `(version_id, seq)`
   is unique and a half-renumbered reading order is a corrupted one.
-  **Verified at the SQL layer** — mid-sequence insert, append, insert-at-top,
-  removal with gap-closing, RLS refusal, and rollback of a refused write — but
-  **not yet in the browser**, which needs an account (issue #1).
+  **Verified end to end as a signed-in user**: copy a curated journey (53
+  entries and its prerequisite copied), insert mid-order, reverse the whole
+  sequence, remove entries, and the same through the real UI — a Move later
+  click and a Remove click both wrote through and left `seq` contiguous. A
+  partial reorder is refused with a clear message, an anonymous insert is
+  refused by RLS, and a refused write rolls back rather than leaving a
+  half-renumbered order.
 - ~~The curated journeys could not be adapted~~ — `duplicate_journey` copies one
   into a journey you own, which is what makes an editorial order a starting
   point rather than a dead end.
