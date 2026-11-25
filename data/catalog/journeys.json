@@ -8,37 +8,243 @@
     "description": "Marvel's post-2015 Vader, picked up moments after the first Death Star falls. A Sith Lord in disgrace, clawing his way back into the Emperor's favour while running his own investigation behind his master's back.",
     "audience": "Anyone who has seen the original trilogy. No prior comics needed.",
     "objective": "Read the two definitive Canon Darth Vader runs in publication order, with the Vader Down crossover interleaved in its correct sequence.",
-    "levels": ["essential", "recommended", "complete"],
+    "levels": [
+      "essential",
+      "recommended",
+      "complete"
+    ],
     "prerequisites": [
-      { "kind": "film", "label": "Star Wars: Episode IV - A New Hope" }
+      {
+        "kind": "film",
+        "label": "Star Wars: Episode IV - A New Hope"
+      }
     ],
     "order_rationale": "Publication order. Both runs were written to be read as released, and Vader Down alternates between two monthly titles, so the crossover issues must be interleaved rather than read series-by-series. Reading Darth Vader (2015) #13-15 consecutively and then doubling back to Star Wars #13-14 reveals events out of sequence.",
     "sources": [
-      { "name": "ComicBookWire - Vader Down Reading Order", "url": "https://www.comicbookwire.com/reading-order/marvel/vader-down/", "retrieved": "2026-11-25" },
-      { "name": "Wikipedia - Star Wars (2015 comic book)", "url": "https://en.wikipedia.org/wiki/Star_Wars_(2015_comic_book)", "retrieved": "2026-11-25" }
+      {
+        "name": "ComicBookWire - Vader Down Reading Order",
+        "url": "https://www.comicbookwire.com/reading-order/marvel/vader-down/",
+        "retrieved": "2026-11-25"
+      },
+      {
+        "name": "Wikipedia - Star Wars (2015 comic book)",
+        "url": "https://en.wikipedia.org/wiki/Star_Wars_(2015_comic_book)",
+        "retrieved": "2026-11-25"
+      }
     ],
     "confidence": "partial",
     "verification_notes": "Crossover sequence (Vader Down #1 -> Darth Vader #13 -> Star Wars #13 -> Darth Vader #14 -> Star Wars #14 -> Darth Vader #15) is confirmed by ComicBookWire and a second independent summary; the Wookieepedia article returned HTTP 402 and could not be used as a third check. ComicBookWire's prose says 'these six issues' while listing five - the omitted issue is the Vader Down #1 one-shot, which it files separately as a collected edition. Issue counts and per-issue dates are NOT yet verified against Metron; do not treat them as final until the catalog load confirms them.",
     "entries": [
-      { "seq": 1,  "level": "essential",   "optional": false, "kind": "series", "series_slug": "darth-vader-2015", "issue_range": "1-12",
-        "note": "Kieron Gillen and Salvador Larroca. Vader in disgrace after the Death Star, running a private operation against his own master." },
-
-      { "seq": 2,  "level": "recommended", "optional": false, "kind": "issue", "series_slug": "star-wars-vader-down-2015", "issue_number": "1",
-        "note": "Vader Down opens here. The crossover alternates between two titles from this point." },
-      { "seq": 3,  "level": "essential",   "optional": false, "kind": "issue", "series_slug": "darth-vader-2015", "issue_number": "13", "note": null },
-      { "seq": 4,  "level": "recommended", "optional": false, "kind": "issue", "series_slug": "star-wars-2015",   "issue_number": "13",
-        "note": "Crossover chapter from the main Star Wars title." },
-      { "seq": 5,  "level": "essential",   "optional": false, "kind": "issue", "series_slug": "darth-vader-2015", "issue_number": "14", "note": null },
-      { "seq": 6,  "level": "recommended", "optional": false, "kind": "issue", "series_slug": "star-wars-2015",   "issue_number": "14",
-        "note": "Crossover chapter from the main Star Wars title." },
-      { "seq": 7,  "level": "essential",   "optional": false, "kind": "issue", "series_slug": "darth-vader-2015", "issue_number": "15",
-        "note": "Vader Down concludes." },
-
-      { "seq": 8,  "level": "essential",   "optional": false, "kind": "series", "series_slug": "darth-vader-2015", "issue_range": "16-25",
-        "note": "The run's final act and its consequences for Vader's standing with the Emperor." },
-
-      { "seq": 9,  "level": "essential",   "optional": false, "kind": "series", "series_slug": "darth-vader-2017", "issue_range": "1-25",
-        "note": "Charles Soule and Giuseppe Camuncoli. Set immediately after Revenge of the Sith: the construction of the red lightsaber and Vader's first years as the Emperor's enforcer. Reads independently of the 2015 run." }
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "darth-vader-2015",
+        "issue_range": "1-12",
+        "note": "Kieron Gillen and Salvador Larroca. Vader in disgrace after the Death Star, running a private operation against his own master."
+      },
+      {
+        "seq": 2,
+        "level": "recommended",
+        "optional": false,
+        "kind": "issue",
+        "series_slug": "star-wars-vader-down-2015",
+        "issue_number": "1",
+        "note": "Vader Down opens here. The crossover alternates between two titles from this point."
+      },
+      {
+        "seq": 3,
+        "level": "essential",
+        "optional": false,
+        "kind": "issue",
+        "series_slug": "darth-vader-2015",
+        "issue_number": "13",
+        "note": null
+      },
+      {
+        "seq": 4,
+        "level": "recommended",
+        "optional": false,
+        "kind": "issue",
+        "series_slug": "star-wars-2015",
+        "issue_number": "13",
+        "note": "Crossover chapter from the main Star Wars title."
+      },
+      {
+        "seq": 5,
+        "level": "essential",
+        "optional": false,
+        "kind": "issue",
+        "series_slug": "darth-vader-2015",
+        "issue_number": "14",
+        "note": null
+      },
+      {
+        "seq": 6,
+        "level": "recommended",
+        "optional": false,
+        "kind": "issue",
+        "series_slug": "star-wars-2015",
+        "issue_number": "14",
+        "note": "Crossover chapter from the main Star Wars title."
+      },
+      {
+        "seq": 7,
+        "level": "essential",
+        "optional": false,
+        "kind": "issue",
+        "series_slug": "darth-vader-2015",
+        "issue_number": "15",
+        "note": "Vader Down concludes."
+      },
+      {
+        "seq": 8,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "darth-vader-2015",
+        "issue_range": "16-25",
+        "note": "The run's final act and its consequences for Vader's standing with the Emperor."
+      },
+      {
+        "seq": 9,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "darth-vader-2017",
+        "issue_range": "1-25",
+        "note": "Charles Soule and Giuseppe Camuncoli. Set immediately after Revenge of the Sith: the construction of the red lightsaber and Vader's first years as the Emperor's enforcer. Reads independently of the 2015 run."
+      }
+    ]
+  },
+  {
+    "slug": "road-to-doomsday",
+    "title": "Road to Doomsday",
+    "universe": "marvel",
+    "continuity": "main",
+    "version": 1,
+    "description": "Victor Von Doom from his first appearance to the moment he holds a god's power. Origin, obsession, sorcery, and two separate occasions on which he takes the universe apart and rebuilds it to his own design.",
+    "audience": "Readers who know Doom by reputation and want the stories that built it. No prior Marvel reading required.",
+    "objective": "Follow Doom's development across six decades, ending with the two Secret Wars events where he achieves and wields absolute power.",
+    "levels": [
+      "essential",
+      "recommended",
+      "complete"
+    ],
+    "prerequisites": [],
+    "speculative_note": "This is a character reading order, NOT a film tie-in list. No publisher or studio has confirmed any of these comics as source material for any film. Some reading guides describe Secret Wars (2015) as 'the most direct source' for Avengers: Doomsday, but none of them cite a Marvel or Disney statement, so that is commentary rather than fact. Read this because Doom is a great character, not because it is homework.",
+    "order_rationale": "Broadly publication order, with one deliberate exception: Books of Doom (2006) is placed early because it is a modern, self-contained retelling of the origin and is a far gentler entry point than 1960s issues. Sources disagree on the true starting point - comicbookreadingorders.com begins at Fantastic Four Annual #2 and omits Fantastic Four #5 from its checklist entirely, while both mycomicscollection.com guides call Fantastic Four #5 the essential starting point. This order includes both and marks Annual #2 as recommended rather than essential.",
+    "sources": [
+      {
+        "name": "comicbookreadingorders.com - Doctor Doom Reading Order",
+        "url": "https://comicbookreadingorders.com/marvel/characters/doctor-doom-reading-order/",
+        "retrieved": "2026-11-25"
+      },
+      {
+        "name": "mycomicscollection.com - Doctor Doom: where to start",
+        "url": "https://mycomicscollection.com/en/blog/doctor-doom-where-to-start-reading-order/",
+        "retrieved": "2026-11-25"
+      },
+      {
+        "name": "mycomicscollection.com - Which comics to read before the film",
+        "url": "https://mycomicscollection.com/en/blog/avengers-doomsday-which-comics-to-read-before-the-film/",
+        "retrieved": "2026-11-25"
+      }
+    ],
+    "confidence": "partial",
+    "verification_notes": "Issue numbers come from comicbookreadingorders.com, the only source giving them; the two prose guides name stories without issue numbers. Secret Wars (2015) #1-9 is the core limited series - the checklist source treats it as a 229-issue event including tie-ins, so the core-only scope here is an editorial decision, not a sourced fact. Disagreements between sources are recorded in order_rationale. Nothing here is verified against Metron yet; the catalog load must confirm every series and issue number before this is promoted to 'verified'.",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "issue",
+        "series_slug": "fantastic-four-1961",
+        "issue_number": "5",
+        "note": "First appearance, 1962, by Stan Lee and Jack Kirby. Short, and the whole character is already there."
+      },
+      {
+        "seq": 2,
+        "level": "recommended",
+        "optional": true,
+        "kind": "issue",
+        "series_slug": "fantastic-four-annual-1963",
+        "issue_number": "2",
+        "note": "The 1964 origin. One source treats this as the true starting point instead of Fantastic Four #5."
+      },
+      {
+        "seq": 3,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "books-of-doom-2005",
+        "issue_range": "1-6",
+        "note": "Ed Brubaker's retelling of the origin. Placed here rather than in publication order because it is the most accessible entry point."
+      },
+      {
+        "seq": 4,
+        "level": "recommended",
+        "optional": true,
+        "kind": "issue",
+        "series_slug": "marvel-graphic-novel-1982",
+        "issue_number": "49",
+        "note": "Triumph and Torment, 1989, by Roger Stern and Mike Mignola. Doom and Doctor Strange. Self-contained."
+      },
+      {
+        "seq": 5,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "fantastic-four-1998",
+        "issue_range": "67-70",
+        "note": "Unthinkable, 2003, by Mark Waid and Mike Wieringo. Doom at his most deliberately cruel."
+      },
+      {
+        "seq": 6,
+        "level": "essential",
+        "optional": false,
+        "kind": "issue",
+        "series_slug": "fantastic-four-1998",
+        "issue_number": "500",
+        "note": "Unthinkable concludes. Numbering reverts to the original series count here."
+      },
+      {
+        "seq": 7,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "marvel-super-heroes-secret-wars-1984",
+        "issue_range": "1-12",
+        "note": "Jim Shooter's 1984 event. Doom takes the Beyonder's power."
+      },
+      {
+        "seq": 8,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "secret-wars-2015",
+        "issue_range": "1-9",
+        "note": "Jonathan Hickman and Esad Ribic. God Emperor Doom rebuilds reality and rules it. The destination of this journey."
+      },
+      {
+        "seq": 9,
+        "level": "complete",
+        "optional": true,
+        "kind": "series",
+        "series_slug": "infamous-iron-man-2016",
+        "issue_range": "1-12",
+        "note": "Brian Michael Bendis. Doom after Secret Wars, attempting to be a hero."
+      },
+      {
+        "seq": 10,
+        "level": "complete",
+        "optional": true,
+        "kind": "series",
+        "series_slug": "doctor-doom-2019",
+        "issue_range": "1-10",
+        "note": "Christopher Cantwell's solo run."
+      }
     ]
   }
 ]
