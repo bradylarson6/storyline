@@ -14,6 +14,7 @@ import SeriesDetail from '@/pages/SeriesDetail'
 import IssueDetail from '@/pages/IssueDetail'
 import CharacterDetail from '@/pages/CharacterDetail'
 import Settings from '@/pages/Settings'
+import ImportOrder from '@/pages/ImportOrder'
 import Auth from '@/pages/Auth'
 
 /** Views that read or write user data require a session. */
@@ -70,6 +71,7 @@ export default function App() {
                 <Route path="/library" element={<RequireAuth><Library /></RequireAuth>} />
                 <Route path="/playlist/:id" element={<RequireAuth><PlaylistDetail /></RequireAuth>} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/import" element={<RequireAuth><ImportOrder /></RequireAuth>} />
                 <Route
                   path="*"
                   element={
