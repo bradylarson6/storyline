@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #08080a;
+  --bg-elev: #0f0f13;
+  --surface: #16161c;
+  --surface-hover: #1e1e26;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.13);
+  --text: #f4f4f6;
+  --text-2: #a9a9b4;
+  --text-3: #6e6e7a;
+  --accent: #e8503a;
+  --accent-hover: #f2634e;
+  --progress: #4fd1a0;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    letter-spacing: -0.011em;
+    overscroll-behavior-y: none;
+  }
+  h1, h2, h3 { letter-spacing: -0.025em; }
+  ::selection { background: var(--accent); color: #fff; }
+}
+
+@layer utilities {
+  .pb-safe { padding-bottom: calc(var(--safe-b) + 0.5rem); }
+  .h-nav { height: calc(56px + var(--safe-b)); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  .rail {
+    @apply flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory;
+    scroll-padding-left: 1rem;
+  }
+  .cover {
+    @apply relative overflow-hidden rounded-lg bg-surface;
+    aspect-ratio: 2 / 3;
+  }
+  .cover-wide { aspect-ratio: 16 / 9; }
+  .glass { background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(20px) saturate(180%); }
+  .focusable { @apply outline-none ring-offset-0 focus-visible:ring-2 focus-visible:ring-accent/70; }
+}
+
+/* skeleton shimmer */
+@keyframes shimmer { 100% { transform: translateX(100%); } }
+.skeleton { @apply relative overflow-hidden bg-surface; }
+.skeleton::after {
+  content: '';
+  position: absolute; inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.045), transparent);
+  animation: shimmer 1.6s infinite;
+}
+
+/* tasteful scrollbars on desktop */
+@media (pointer: fine) {
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 99px; border: 3px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.18); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
