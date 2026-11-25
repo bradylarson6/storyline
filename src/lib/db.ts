@@ -213,6 +213,9 @@ export async function getJourneyPrereqs(journeyId: string) {
 export async function hydrateEntries(entries: JourneyEntryRow[]) {
   const issueIds = entries.map((e) => e.issue_id).filter(Boolean) as string[]
   const seriesIds = entries.map((e) => e.series_id).filter(Boolean) as string[]
+  // An issue entry needs its parent series too, so the label can say
+  // "Darth Vader (2015) #13" -- without the volume year the 2015 and 2017 runs
+  // are indistinguishable, which is exactly what a reading order must not be.
   const bookIds = entries.map((e) => e.book_id).filter(Boolean) as string[]
   const editionIds = entries.map((e) => e.edition_id).filter(Boolean) as string[]
 
@@ -222,11 +225,18 @@ export async function hydrateEntries(entries: JourneyEntryRow[]) {
           .select('issue_id,series_id,series_slug,series_name,number,number_sort,title,the_date,cover_url,media')
           .in('issue_id', issueIds)
       : Promise.resolve({ data: [] as never[] }),
-    seriesIds.length
-      ? supabase.from('series_facets')
-          .select('id,slug,name,volume_year,issue_count,status,cover_url,publisher_name,description')
-          .in('id', seriesIds)
-      : Promise.resolve({ data: [] as never[] }),
+    Promise.resolve(null).then(async () => {
+      const ids = new Set(seriesIds)
+      if (issueIds.length) {
+        const { data } = await supabase.from('readable_units')
+          .select('series_id').in('issue_id', issueIds)
+        for (const r of data ?? []) if (r.series_id) ids.add(r.series_id as string)
+      }
+      if (!ids.size) return { data: [] as never[] }
+      return await supabase.from('series_facets')
+        .select('id,slug,name,volume_year,issue_count,status,cover_url,publisher_name,description')
+        .in('id', [...ids])
+    }),
     bookIds.length
       ? supabase.from('books').select('id,slug,title,subtitle,first_published').in('id', bookIds)
       : Promise.resolve({ data: [] as never[] }),

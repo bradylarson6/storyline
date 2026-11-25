@@ -269,7 +269,15 @@ export default function JourneyDetail() {
                 const book = e.book_id ? hydrated.data?.books.get(e.book_id) : null
                 const ed = e.edition_id ? hydrated.data?.editions.get(e.edition_id) : null
                 const unit = issue ?? series ?? book ?? ed
-                const title = (unit?.title ?? unit?.name ?? 'Unknown entry') as string
+                // For an issue, name the run and its volume year rather than the
+                // provider's display string, which already embeds the number and
+                // omits the volume -- two Darth Vader #1s are not the same comic.
+                const issueSeries = issue?.series_id
+                  ? hydrated.data?.series.get(issue.series_id as string)
+                  : null
+                const title = issue
+                  ? `${issue.series_name as string}${issueSeries?.volume_year ? ` (${issueSeries.volume_year as number})` : ''}`
+                  : ((unit?.title ?? unit?.name ?? 'Unknown entry') as string)
                 const cover = (unit?.cover_url ?? null) as string | null
                 const trackId = e.issue_id ?? e.book_id
                 const isDone = trackId ? prog.isDone(trackId) : false
@@ -289,7 +297,12 @@ export default function JourneyDetail() {
                         {issue?.number ? <span className="text-ink-3"> #{issue.number as string}</span> : null}
                       </p>
                       <p className="truncate text-[12px] text-ink-3">
-                        {e.note ?? (series?.issue_count ? `${series.issue_count} issues` : e.kind)}
+                        {e.note
+                          ?? (issue?.the_date
+                                ? new Date(issue.the_date as string).toLocaleDateString(undefined, { year: 'numeric', month: 'short' })
+                                : series?.issue_count
+                                  ? `${series.issue_count} issues`
+                                  : null)}
                       </p>
                     </Link>
                     <div className="flex shrink-0 items-center gap-1.5">

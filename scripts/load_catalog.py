@@ -313,5 +313,108 @@ def load_issues():
     print("issue load complete", flush=True)
 
 
+def load_journeys():
+    """Load curated journeys from data/catalog/journeys.json.
+
+    Curated journeys have user_id NULL: public, and writable only with the
+    service role. Entries reference series by slug and issues by number, so
+    the catalog is the single source of truth for what an issue actually is --
+    the journey file only asserts ORDER, which is the part no provider supplies.
+    """
+    src = f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/data/catalog/journeys.json"
+    journeys = json.load(open(src))
+    print(f"  {len(journeys)} curated journeys", flush=True)
+
+    series_rows = fetch_all("/series", "id,slug")
+    by_slug = {r["slug"]: r["id"] for r in series_rows}
+
+    for j in journeys:
+        # Resolve every series the journey names before writing anything, so a
+        # journey is never half-loaded.
+        needed = {e["series_slug"] for e in j["entries"] if e.get("series_slug")}
+        missing = sorted(n for n in needed if n not in by_slug)
+        if missing:
+            print(f"  SKIP {j['slug']}: unknown series {missing}", flush=True)
+            continue
+
+        issue_ids = {}
+        for slug in needed:
+            sid = by_slug[slug]
+            rows = fetch_all("/issues", f"id,number,number_sort&series_id=eq.{sid}")
+            issue_ids[slug] = {str(r["number"]): r["id"] for r in rows}
+
+        existing = req("GET", f"/journeys?select=id&slug=eq.{j['slug']}&user_id=is.null")
+        if existing:
+            jid = existing[0]["id"]
+            req("PATCH", f"/journeys?id=eq.{jid}", {
+                "title": j["title"], "description": j.get("description"),
+                "audience": j.get("audience"), "objective": j.get("objective"),
+                "speculative_note": j.get("speculative_note"),
+            })
+        else:
+            created = req("POST", "/journeys", [{
+                "slug": j["slug"], "title": j["title"], "user_id": None,
+                "description": j.get("description"), "audience": j.get("audience"),
+                "objective": j.get("objective"),
+                "speculative_note": j.get("speculative_note"),
+            }], prefer="return=representation")
+            jid = created[0]["id"]
+
+        version = j.get("version", 1)
+        vexist = req("GET", f"/journey_versions?select=id&journey_id=eq.{jid}&version=eq.{version}")
+        if vexist:
+            vid = vexist[0]["id"]
+            req("DELETE", f"/journey_entries?version_id=eq.{vid}")
+        else:
+            req("PATCH", f"/journey_versions?journey_id=eq.{jid}", {"is_current": False})
+            v = req("POST", "/journey_versions", [{
+                "journey_id": jid, "version": version, "is_current": True,
+                "changelog": j.get("order_rationale"),
+            }], prefer="return=representation")
+            vid = v[0]["id"]
+
+        rows, seq, skipped = [], 0, []
+        for e in j["entries"]:
+            slug = e.get("series_slug")
+            numbers = []
+            if e.get("issue_number"):
+                numbers = [str(e["issue_number"])]
+            elif e.get("issue_range"):
+                lo, _, hi = e["issue_range"].partition("-")
+                numbers = [str(n) for n in range(int(lo), int(hi) + 1)]
+
+            if not numbers:                      # whole series
+                rows.append({"version_id": vid, "seq": (seq := seq + 1),
+                             "level": e.get("level", "essential"),
+                             "optional": bool(e.get("optional")),
+                             "kind": "series", "series_id": by_slug[slug],
+                             "note": e.get("note")})
+                continue
+
+            for n in numbers:
+                iid = issue_ids.get(slug, {}).get(n)
+                if not iid:
+                    skipped.append(f"{slug} #{n}")
+                    continue
+                rows.append({"version_id": vid, "seq": (seq := seq + 1),
+                             "level": e.get("level", "essential"),
+                             "optional": bool(e.get("optional")),
+                             "kind": "issue", "issue_id": iid,
+                             "note": e.get("note") if n == numbers[0] else None})
+
+        if rows:
+            upsert("journey_entries", rows, "version_id,seq")
+        print(f"  {j['slug']}: {len(rows)} entries"
+              + (f", {len(skipped)} issues not in catalog ({', '.join(skipped[:5])}"
+                 + ("..." if len(skipped) > 5 else "") + ")" if skipped else ""), flush=True)
+
+        for pre in j.get("prerequisites", []):
+            req("POST", "/journey_prerequisites", [{
+                "journey_id": jid, "kind": pre.get("kind", "note"), "label": pre["label"],
+            }], prefer="resolution=ignore-duplicates,return=minimal")
+
+    print("journey load complete", flush=True)
+
+
 if __name__ == "__main__":
-    {"series": load_series, "issues": load_issues}[sys.argv[1] if len(sys.argv) > 1 else "series"]()
+    {"series": load_series, "issues": load_issues, "journeys": load_journeys}[sys.argv[1] if len(sys.argv) > 1 else "series"]()
