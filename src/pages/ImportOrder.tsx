@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { Button, ErrorBox, Tag, Unknown } from '@/components/ui'
 import { CheckIcon } from '@/components/Icons'
 import {
-  matchEntries, resolveIssues, buildPlaylist, CONFIDENT,
+  matchEntries, resolveIssues, buildPlaylist, buildJourney, CONFIDENT,
   type MatchedEntry,
 } from '@/lib/importOrder'
 import { plural } from '@/lib/format'
@@ -25,6 +25,7 @@ export default function ImportOrder() {
   const [text, setText] = useState('')
   const [name, setName] = useState('')
   const [rows, setRows] = useState<MatchedEntry[]>([])
+  const [target, setTarget] = useState<'journey' | 'playlist'>('journey')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -52,8 +53,13 @@ export default function ImportOrder() {
     if (!user) return
     setBusy(true); setStage('saving'); setError(null)
     try {
-      const r = await buildPlaylist(user.id, name.trim() || 'Imported reading order', rows)
-      nav(`/playlist/${r.playlistId}`)
+      if (target === 'journey') {
+        const r = await buildJourney(user.id, name.trim() || 'Imported reading order', rows)
+        nav(`/journeys/${r.journeySlug}`)
+      } else {
+        const r = await buildPlaylist(user.id, name.trim() || 'Imported reading order', rows)
+        nav(`/playlist/${r.playlistId}`)
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
       setStage('review')
@@ -184,8 +190,16 @@ export default function ImportOrder() {
               placeholder="Playlist name"
               className="focusable min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3"
             />
+            <select
+              value={target}
+              onChange={(e) => setTarget(e.target.value as 'journey' | 'playlist')}
+              className="focusable rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+            >
+              <option value="journey">as a journey</option>
+              <option value="playlist">as a playlist</option>
+            </select>
             <Button onClick={save} disabled={busy || usable.length === 0 || !user}>
-              {stage === 'saving' ? 'Saving…' : 'Create playlist'}
+              {stage === 'saving' ? 'Saving…' : target === 'journey' ? 'Create journey' : 'Create playlist'}
             </Button>
             <button
               type="button"
@@ -196,8 +210,14 @@ export default function ImportOrder() {
             </button>
           </div>
           {!user && (
-            <p className="mt-3 text-sm text-ink-2">Sign in to save this as a playlist.</p>
+            <p className="mt-3 text-sm text-ink-2">Sign in to save this.</p>
           )}
+          <p className="mt-3 max-w-prose text-xs leading-relaxed text-ink-3">
+            A journey keeps an exact reading sequence and is versioned, so revising it
+            later will not reorder a sequence you are partway through. A playlist is
+            looser and easier to rearrange by hand. Both preserve interleaved
+            crossovers exactly as pasted.
+          </p>
         </div>
       )}
     </div>

@@ -154,3 +154,85 @@ export async function buildPlaylist(
 
   return { playlistId: playlist.id, entriesWritten: rows.length, linesSkipped: skipped, issuesMissing: missing }
 }
+
+
+export interface JourneyResult {
+  journeySlug: string
+  journeyId: string
+  entriesWritten: number
+  linesSkipped: number
+  issuesMissing: number
+}
+
+function slugify(s: string): string {
+  return s.toLowerCase().replace(/['’`]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/-{2,}/g, '-')
+    .replace(/^-|-$/g, '').slice(0, 110) || 'journey'
+}
+
+/**
+ * Write the confirmed order as a user-authored journey.
+ *
+ * Same sequencing guarantee as a curated journey: `seq` is assigned strictly in
+ * pasted order across every line, so an interleaved crossover keeps its exact
+ * reading sequence. The journey is created at version 1 and marked current;
+ * later edits should add a version rather than mutate this one, so a reader
+ * partway through is never silently reordered.
+ */
+export async function buildJourney(
+  userId: string,
+  title: string,
+  entries: MatchedEntry[],
+  description: string | null = null,
+): Promise<JourneyResult> {
+  const slug = slugify(title)
+
+  const { data: journey, error: jErr } = await supabase
+    .from('journeys')
+    .insert({ user_id: userId, slug, title, description })
+    .select().single()
+  if (jErr) throw jErr
+
+  const { data: version, error: vErr } = await supabase
+    .from('journey_versions')
+    .insert({ journey_id: journey.id, version: 1, is_current: true,
+              changelog: 'Imported from a pasted reading order.' })
+    .select().single()
+  if (vErr) throw vErr
+
+  const rows: Record<string, unknown>[] = []
+  let seq = 0
+  let skipped = 0
+  let missing = 0
+
+  for (const e of entries) {
+    if (e.chosen === null) { skipped += 1; continue }
+    missing += e.missingIssueNumbers.length
+    const series = e.candidates[e.chosen]
+
+    if (e.resolvedIssueIds.length === 0) {
+      rows.push({
+        version_id: version.id, seq: (seq += 1), level: 'essential',
+        optional: false, kind: 'series', series_id: series.id,
+        note: e.wholeSeries ? null : `Issues ${e.issueNumbers.join(', ')} - not yet in the catalog`,
+      })
+      continue
+    }
+    for (const issueId of e.resolvedIssueIds) {
+      rows.push({
+        version_id: version.id, seq: (seq += 1), level: 'essential',
+        optional: false, kind: 'issue', issue_id: issueId,
+      })
+    }
+  }
+
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await supabase.from('journey_entries').insert(rows.slice(i, i + 500))
+    if (error) throw error
+  }
+
+  return {
+    journeySlug: slug, journeyId: journey.id,
+    entriesWritten: rows.length, linesSkipped: skipped, issuesMissing: missing,
+  }
+}
