@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useAsync, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useProgress } from '@/hooks/useProgress'
+import { JourneyOrder } from '@/components/JourneyOrder'
 import * as db from '@/lib/db'
 import {
   Cover, Button, Tag, Empty, ErrorBox, ProgressBar, useToast, Unknown, IconButton,
@@ -262,74 +263,27 @@ export default function JourneyDetail() {
           ) : visible.length === 0 ? (
             <Empty title="No entries at this level" body="Try Recommended or Complete." />
           ) : (
-            <ol className="flex flex-col">
-              {visible.map((e, i) => {
-                const issue = e.issue_id ? hydrated.data?.issues.get(e.issue_id) : null
-                const series = e.series_id ? hydrated.data?.series.get(e.series_id) : null
-                const book = e.book_id ? hydrated.data?.books.get(e.book_id) : null
-                const ed = e.edition_id ? hydrated.data?.editions.get(e.edition_id) : null
-                const unit = issue ?? series ?? book ?? ed
-                // For an issue, name the run and its volume year rather than the
-                // provider's display string, which already embeds the number and
-                // omits the volume -- two Darth Vader #1s are not the same comic.
-                const issueSeries = issue?.series_id
-                  ? hydrated.data?.series.get(issue.series_id as string)
-                  : null
-                const title = issue
-                  ? `${issue.series_name as string}${issueSeries?.volume_year ? ` (${issueSeries.volume_year as number})` : ''}`
-                  : ((unit?.title ?? unit?.name ?? 'Unknown entry') as string)
-                const cover = (unit?.cover_url ?? null) as string | null
-                const trackId = e.issue_id ?? e.book_id
-                const isDone = trackId ? prog.isDone(trackId) : false
-                const to = e.series_id && series
-                  ? `/series/${series.slug as string}`
-                  : e.issue_id ? `/issue/${e.issue_id}` : '#'
-
-                return (
-                  <li key={e.id} className="group flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.04]">
-                    <span className="w-6 shrink-0 text-right text-[13px] tnum font-bold text-ink-3">{i + 1}</span>
-                    <Link to={to} className="focusable w-[42px] shrink-0">
-                      <Cover src={cover} title={title} slug={e.id} />
-                    </Link>
-                    <Link to={to} className="focusable min-w-0 flex-1">
-                      <p className={`truncate text-[14px] font-semibold ${isDone ? 'text-ink-3' : 'text-ink'}`}>
-                        {title}
-                        {issue?.number ? <span className="text-ink-3"> #{issue.number as string}</span> : null}
-                      </p>
-                      <p className="truncate text-[12px] text-ink-3">
-                        {e.note
-                          ?? (issue?.the_date
-                                ? new Date(issue.the_date as string).toLocaleDateString(undefined, { year: 'numeric', month: 'short' })
-                                : series?.issue_count
-                                  ? `${series.issue_count} issues`
-                                  : null)}
-                      </p>
-                    </Link>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {e.optional ? <Tag>Optional</Tag> : null}
-                      {e.level !== 'essential' ? <Tag>{e.level}</Tag> : null}
-                      {trackId ? (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (!user) { nav('/signin'); return }
-                            try { await prog.toggle(trackId, e.issue_id ? 'issue' : 'book') }
-                            catch { toast.push('Could not save', 'err') }
-                          }}
-                          aria-pressed={isDone}
-                          aria-label={isDone ? 'Mark unread' : 'Mark read'}
-                          className={`focusable grid h-7 w-7 place-items-center rounded-full border transition-colors ${
-                            isDone ? 'border-done bg-done text-black' : 'border-line-hi text-transparent hover:border-ink-3'
-                          }`}
-                        >
-                          <CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />
-                        </button>
-                      ) : null}
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
+            <JourneyOrder
+              entries={visible}
+              hydrated={hydrated.data ?? null}
+              isDone={(id) => prog.isDone(id)}
+              onToggle={async (e) => {
+                const id = e.issue_id ?? e.book_id
+                if (!id) return
+                try { await prog.toggle(id, e.issue_id ? 'issue' : 'book') } catch { /* surfaced by the hook */ }
+              }}
+              canReorder={Boolean(user && j?.user_id && j.user_id === user.id)}
+              onReorder={async (ids) => {
+                const vid = version.data?.id
+                if (!vid) return
+                try {
+                  await db.reorderJourneyEntries(vid, ids)
+                  entries.reload()
+                } catch (err) {
+                  toast.push(err instanceof Error ? err.message : 'Could not save the new order', 'err')
+                }
+              }}
+            />
           )
         ) : (
           <div className="max-w-2xl space-y-5">

@@ -156,7 +156,7 @@ export async function getCharacterSeries(characterId: string) {
 export async function listJourneys() {
   const { data, error } = await supabase
     .from('journeys')
-    .select('id,slug,title,description,audience,objective,speculative_note,cover_url,universes(slug,name),continuities(slug,name)')
+    .select('id,slug,title,user_id,description,audience,objective,speculative_note,cover_url,universes(slug,name),continuities(slug,name)')
     .order('title')
   if (error) throw error
   return data ?? []
@@ -165,7 +165,7 @@ export async function listJourneys() {
 export async function getJourney(slug: string) {
   const { data, error } = await supabase
     .from('journeys')
-    .select('id,slug,title,description,audience,objective,speculative_note,cover_url,universes(slug,name),continuities(slug,name)')
+    .select('id,slug,title,user_id,description,audience,objective,speculative_note,cover_url,universes(slug,name),continuities(slug,name)')
     .eq('slug', slug).maybeSingle()
   if (error) throw error
   return data
@@ -576,4 +576,21 @@ export async function recentlyRead(limit = 12) {
     .order('updated_at', { ascending: false })
     .limit(limit * 4)
   return data ?? []
+}
+
+/**
+ * Rewrite a journey version's reading sequence.
+ *
+ * Goes through an RPC rather than per-row updates: (version_id, seq) is unique,
+ * so renumbering in place collides, and a partial failure would leave a
+ * half-renumbered reading order. The function parks every row at a negative seq
+ * and rewrites in one transaction. SECURITY INVOKER, so RLS still decides who
+ * may reorder what.
+ */
+export async function reorderJourneyEntries(versionId: string, orderedEntryIds: string[]) {
+  const { data, error } = await supabase.rpc('reorder_journey_entries', {
+    p_version_id: versionId, p_entry_ids: orderedEntryIds,
+  })
+  if (error) throw error
+  return data as number
 }
