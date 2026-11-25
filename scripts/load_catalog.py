@@ -251,6 +251,20 @@ def load_issues():
             "confidence": "verified",
         })
 
+    # Metron can carry two issues with the same number in one series (a variant
+    # or a correction). Postgres refuses an ON CONFLICT batch that touches the
+    # same key twice, so collapse duplicates before upserting, keeping the first.
+    deduped, seen_key = [], set()
+    for row in issues:
+        k = (row["series_id"], row["number"])
+        if k in seen_key:
+            continue
+        seen_key.add(k)
+        deduped.append(row)
+    if len(deduped) != len(issues):
+        print(f"  collapsed {len(issues) - len(deduped)} duplicate series/number rows", flush=True)
+    issues = deduped
+
     if unmapped:
         print(f"  {sum(unmapped.values())} issues across {len(unmapped)} series "
               f"could not be mapped to a catalog series:", flush=True)

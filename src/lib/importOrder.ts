@@ -67,9 +67,43 @@ export async function matchEntries(text: string): Promise<MatchedEntry[]> {
  * Resolve the chosen series' issue numbers to real issue ids.
  * Anything the catalog lacks is reported rather than invented.
  */
+
+/**
+ * Make sure a series' issues are in the catalog, fetching them from Metron on
+ * demand if not.
+ *
+ * Pre-harvesting all 18,149 series would be ~2,400 requests at Metron's 20/min
+ * ceiling, for comics nobody may open. Fetching on demand costs one or two
+ * requests and only for series someone actually named. Credentials live in the
+ * Edge Function, never the browser.
+ *
+ * Returns true if issues are present afterwards. A failure is non-fatal: the
+ * caller still shows the series, just without an issue list.
+ */
+export async function ensureIssues(seriesId: string): Promise<boolean> {
+  const { count } = await supabase
+    .from('issues').select('id', { count: 'exact', head: true })
+    .eq('series_id', seriesId)
+  if ((count ?? 0) > 0) return true
+
+  const { data, error } = await supabase.functions.invoke('fetch-series-issues', {
+    body: { seriesId },
+  })
+  if (error) {
+    console.warn('on-demand issue fetch failed', error)
+    return false
+  }
+  return (data?.inserted ?? 0) > 0 || data?.status === 'cached'
+}
+
 export async function resolveIssues(entry: MatchedEntry): Promise<MatchedEntry> {
   if (entry.chosen === null) return { ...entry, resolvedIssueIds: [], missingIssueNumbers: [] }
   const series = entry.candidates[entry.chosen]
+
+  // Pull this series' issues from Metron if we have not cached them yet, so an
+  // imported order works against the whole catalog rather than only what has
+  // already been harvested.
+  await ensureIssues(series.id)
 
   if (entry.wholeSeries) {
     const { data, error } = await supabase

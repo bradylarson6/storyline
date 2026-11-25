@@ -49,7 +49,7 @@
         "level": "recommended",
         "optional": false,
         "kind": "issue",
-        "series_slug": "star-wars-vader-down-2015",
+        "series_slug": "star-wars-vader-down-2016",
         "issue_number": "1",
         "note": "Vader Down opens here. The crossover alternates between two titles from this point."
       },
@@ -178,7 +178,7 @@
         "level": "essential",
         "optional": false,
         "kind": "series",
-        "series_slug": "books-of-doom-2005",
+        "series_slug": "books-of-doom-2006",
         "issue_range": "1-6",
         "note": "Ed Brubaker's retelling of the origin. Placed here rather than in publication order because it is the most accessible entry point."
       },

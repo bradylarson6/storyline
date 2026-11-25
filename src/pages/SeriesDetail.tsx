@@ -4,6 +4,7 @@ import { useAsync, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useProgress } from '@/hooks/useProgress'
 import * as db from '@/lib/db'
+import { ensureIssues } from '@/lib/importOrder'
 import { Cover, Button, Tag, Empty, ErrorBox, Sheet, useToast, Unknown, IconButton } from '@/components/ui'
 import { IssueList } from '@/components/IssueList'
 import { ChevronLeft, PlusIcon, HeartIcon, InfoIcon } from '@/components/Icons'
@@ -23,7 +24,15 @@ export default function SeriesDetail() {
   const series = useAsync(() => db.getSeriesBySlug(slug), [slug])
   const sid = series.data?.id as string | undefined
 
-  const issues = useAsync(async () => (sid ? db.getSeriesIssues(sid) : []), [sid])
+  const issues = useAsync(async () => {
+    if (!sid) return []
+    const first = await db.getSeriesIssues(sid)
+    if (first.length > 0) return first
+    // Nothing cached: pull this series from Metron on demand rather than
+    // pre-harvesting a catalog of 18,149 series most people never open.
+    const ok = await ensureIssues(sid)
+    return ok ? await db.getSeriesIssues(sid) : []
+  }, [sid])
   const credits = useAsync(async () => (sid ? db.getSeriesCredits(sid) : []), [sid])
   const chars = useAsync(async () => (sid ? db.getSeriesCharacters(sid) : []), [sid])
   const editions = useAsync(async () => (sid ? db.getSeriesEditions(sid) : []), [sid])
