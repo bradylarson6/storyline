@@ -215,8 +215,9 @@ export interface ImportResult {
  */
 export async function buildPlaylist(
   userId: string, name: string, entries: MatchedEntry[], description: string | null = null,
+  folderId: string | null = null,
 ): Promise<ImportResult> {
-  const playlist = await db.createPlaylist(userId, name, 'manual', null, description)
+  const playlist = await db.createPlaylist(userId, name, 'manual', folderId, description)
 
   const rows: Record<string, unknown>[] = []
   let position = 0

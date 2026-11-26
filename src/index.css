@@ -136,3 +136,8 @@
     height: clamp(14rem, 30vw, 22rem);
   }
 }
+
+.journey-card-crop > img {
+  object-fit: cover;
+  object-position: center 42%;
+}

@@ -61,7 +61,7 @@ export function JourneyCard({
       <div className="overflow-hidden rounded-xl border border-line bg-elev">
         <Cover
           src={coverUrl ?? null} title={title} slug={slug} shape="wide"
-          className="journey-artwork !rounded-none"
+          className="journey-artwork journey-card-crop !rounded-none"
         />
         <div className="border-t border-line p-3">
           <p className="line-clamp-2 text-[14px] font-bold leading-tight text-ink">{title}</p>

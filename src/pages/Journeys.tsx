@@ -54,7 +54,7 @@ export default function Journeys() {
               <div className="relative h-48">
                 <Cover
                   src={j.cover_url} title={j.title} slug={j.slug} shape="wide"
-                  className="journey-artwork !absolute !inset-0 !h-full !w-full !rounded-none"
+                  className="journey-artwork journey-card-crop !absolute !inset-0 !h-full !w-full !rounded-none"
                 />
               </div>
               <div className="border-t border-line bg-elev p-3.5">

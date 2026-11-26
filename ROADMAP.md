@@ -57,8 +57,11 @@ Last updated: 2026-11-26
   so touch works) or with the arrow keys.
 - Paste a reading order to create a journey or playlist: deterministic parsing
   and trigram matching, with per-row candidate review. No AI.
-- Journey artwork keeps the full cover visible on Home, Journeys, and journey detail.
-  Issue pages link directly to the reading-order builder.
+- Journey detail preserves the full cover. Journey cards on Home and Journeys
+  use a tighter, subject-biased crop. Issue pages link to the reading-order builder.
+- Library folders can contain subfolders and ordered playlists at any depth.
+  Importing from a folder saves into that folder. Playlist display groups only
+  consecutive runs of the same series so crossover order stays visible.
 - **iPad layout verified at 834×1112**: sidebar replaces the tab bar, filters
   become a permanent left rail, grid reflows to 5 columns.
 - PWA manifest, iOS standalone meta, SPA fallback, security headers.
