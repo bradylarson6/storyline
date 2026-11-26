@@ -51,6 +51,9 @@ Last updated: 2026-11-26
 - Series / issue / character detail pages with tabs.
 - Journeys with three levels and version pinning.
 - Issue progress: complete-all, mark-all-through-X.
+- Home's Continue Reading opens an in-progress comic issue or the first unread
+  issue in a recent run, shows its real issue count, and omits caught-up runs.
+  Other active runs appear as compact links beneath the lead.
 - Playlist detail collapsing by series while `position` stays canonical.
 - Journey reading orders collapse by **consecutive** series run, so a crossover
   stays visibly interleaved; owners can reorder groups by drag (pointer events,
