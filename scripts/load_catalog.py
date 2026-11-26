@@ -437,6 +437,79 @@ def load_series_ids():
     print("series id backfill complete", flush=True)
 
 
+def load_people():
+    """Load characters and creators from the harvested name lists.
+
+    What this does NOT do is as important as what it does. Metron's list
+    endpoints carry only an id and a name, so that is all that gets stored:
+    no portraits, no aliases, no biographies. Those live on per-record detail
+    endpoints -- 46,036 requests for characters alone -- so they stay null and
+    render as "unknown" rather than being invented. `sort_name` is left null
+    for the same reason: turning "Jason Aaron" into "Aaron, Jason" is a guess
+    that breaks on suffixes, particles and mononyms.
+
+    Names alone still buy the Phase 1 search requirement outright. Searching
+    "Doctor Doom" or "Jason Aaron" currently matches nothing, because both
+    tables are empty.
+    """
+    src_id = req("GET", "/metadata_sources?select=id&slug=eq.metron")[0]["id"]
+
+    for kind, filename, table in (
+        ("creator", "creators.ndjson", "creators"),
+        ("character", "characters.ndjson", "characters"),
+    ):
+        path = os.path.join(DATA, filename)
+        if not os.path.exists(path):
+            print(f"  {filename} not harvested yet, skipping", flush=True)
+            continue
+
+        rows = []
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if line:
+                    rows.append(json.loads(line))
+        print(f"  {len(rows)} {table} harvested", flush=True)
+
+        seen, out, by_slug = set(), [], {}
+        for r in rows:
+            name = (r.get("name") or "").strip()
+            if not name:
+                continue
+            slug = slugify(name)
+            if not slug:
+                continue
+            if slug in seen:
+                # Real collisions exist (two characters, one name). Keep both
+                # by suffixing with the provider id, which is stable, rather
+                # than dropping one silently.
+                slug = f"{slug}-{r['id']}"
+                if slug in seen:
+                    continue
+            seen.add(slug)
+            by_slug[slug] = r["id"]
+            out.append({"slug": slug, "name": name})
+
+        print(f"  upserting {len(out)} {table}", flush=True)
+        upsert(table, out, "slug", chunk=1000)
+
+        live = fetch_all(f"/{table}", "id,slug")
+        ext = []
+        for rec in live:
+            mid = by_slug.get(rec["slug"])
+            if mid:
+                ext.append({
+                    "entity_type": kind, "entity_id": rec["id"], "source_id": src_id,
+                    "external_id": str(mid),
+                    "url": f"https://metron.cloud/{kind}/{mid}/",
+                })
+        print(f"  upserting {len(ext)} {kind} external ids", flush=True)
+        if ext:
+            upsert("external_ids", ext, "source_id,entity_type,external_id", chunk=1000)
+
+    print("people load complete", flush=True)
+
+
 def load_journeys():
     """Load curated journeys from data/catalog/journeys.json.
 
@@ -547,4 +620,5 @@ def load_journeys():
 
 if __name__ == "__main__":
     {"series": load_series, "issues": load_issues, "journeys": load_journeys,
-     "series_covers": load_series_covers, "series_ids": load_series_ids}[sys.argv[1] if len(sys.argv) > 1 else "series"]()
+     "series_covers": load_series_covers, "series_ids": load_series_ids,
+     "people": load_people}[sys.argv[1] if len(sys.argv) > 1 else "series"]()
