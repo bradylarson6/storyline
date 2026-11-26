@@ -17,6 +17,8 @@ Usage:
   harvest_metron.py issues           # issue lists for selected series
   harvest_metron.py detail           # series detail for selected series
   harvest_metron.py covers           # every series' first issue, for cover art
+  harvest_metron.py characters       # every character name + id (~461 requests)
+  harvest_metron.py creators         # every creator name + id (~202 requests)
 """
 import base64, json, os, sys, time, urllib.error, urllib.request
 
@@ -224,6 +226,43 @@ def harvest_covers():
     print(f"wrote {total} first issues -> {path}", flush=True)
 
 
+def _resumable(endpoint, filename, label):
+    """Page a list endpoint into ndjson, resuming from whatever is on disk.
+
+    Same shape as the cover harvest: these sweeps run for tens of minutes and
+    a dropped connection partway through must not cost the whole run.
+    """
+    path = f"{OUT}/{filename}"
+    have = 0
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            have = sum(1 for line in fh if line.strip())
+    start = have // PAGE + 1
+    if have:
+        print(f"  resuming: {have} rows on disk, starting at page {start}", flush=True)
+    with open(path, "a" if have else "w") as f:
+        total = paged(f"{endpoint}/?page={start}",
+                      lambda r: f.write(json.dumps(r) + "\n"), label,
+                      first_page=start, seen=have)
+    print(f"wrote {total} {label} -> {path}", flush=True)
+
+
+def harvest_characters():
+    """Every character Metron knows, for search.
+
+    The list endpoint carries only id and name -- no image, no aliases. Those
+    live on the per-character detail endpoint, which would be 46,036 requests,
+    so they are left unknown rather than guessed. Names alone are still what
+    search needs: "Doctor Doom" currently matches nothing at all.
+    """
+    _resumable("character", "characters.ndjson", "characters")
+
+
+def harvest_creators():
+    """Every creator Metron knows, for search and credits."""
+    _resumable("creator", "creators.ndjson", "creators")
+
+
 def harvest_detail():
     """Series detail adds description, status, genres and associated volumes."""
     sel = selected_series()
@@ -251,4 +290,5 @@ def harvest_detail():
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "series"
     {"series": harvest_series, "issues": harvest_issues,
-     "detail": harvest_detail, "covers": harvest_covers}[cmd]()
+     "detail": harvest_detail, "covers": harvest_covers,
+     "characters": harvest_characters, "creators": harvest_creators}[cmd]()
