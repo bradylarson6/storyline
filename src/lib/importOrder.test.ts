@@ -101,6 +101,34 @@ describe('autoSelect', () => {
   })
 })
 
+describe('the tie threshold stays narrow', () => {
+  /*
+   * The opposite failure to a bad guess, and the more insidious one: widen
+   * TIE carelessly and every line becomes "ambiguous", the importer
+   * pre-selects nothing, and a 200-line reading order turns into 200 manual
+   * choices. A tie means the catalog genuinely cannot tell two volumes apart,
+   * not that the runner-up was somewhere nearby.
+   */
+  it('is narrower than a realistic near-miss gap', () => {
+    expect(TIE).toBeLessThan(0.1)
+  })
+
+  it('ranks a clear winner over a close but distinct runner-up', () => {
+    // 1.00 against 0.85 is a real near-miss, not a coin flip: "Immortal Hulk"
+    // and "Immortal Hulk: The Best Defense" are different comics and the
+    // matcher can tell. A gap this size must stay a ranking.
+    const c = [candidate('Immortal Hulk', 1), candidate('Immortal Hulk: The Best Defense', 0.85)]
+    expect(isTied(c)).toBe(false)
+    expect(autoSelect(c)).toBe(true)
+  })
+
+  it('still separates a narrower gap that is well clear of the threshold', () => {
+    const c = [candidate('Daredevil', 1), candidate('Daredevil: Black Armor', 0.9)]
+    expect(isTied(c)).toBe(false)
+    expect(autoSelect(c)).toBe(true)
+  })
+})
+
 describe('matchEntries', () => {
   it('leaves a tied line for the user to choose', async () => {
     rpc.mockResolvedValue({ data: fourAvengersVolumes(), error: null })
@@ -160,6 +188,38 @@ describe('matchEntries', () => {
     expect(entry.candidates).toHaveLength(4)
     expect(entry.ambiguous).toBe(true)
     expect(entry.chosen).toBe(null)
+  })
+
+  it('pre-selects a clear winner over a close but distinct runner-up', async () => {
+    rpc.mockResolvedValue({
+      data: [candidate('Immortal Hulk', 1), candidate('Immortal Hulk: The Best Defense', 0.85)],
+      error: null,
+    })
+
+    const [entry] = await matchEntries('Immortal Hulk #1-5')
+
+    expect(entry.ambiguous).toBe(false)
+    expect(entry.chosen).toBe(0)
+    expect(entry.candidates[0].name).toBe('Immortal Hulk')
+  })
+
+  it('pre-selects most of an ordinary paste, stopping only on the undecidable line', async () => {
+    // What makes the importer worth using: a clean paste should need almost no
+    // intervention. Only the line the catalog genuinely cannot resolve asks.
+    rpc.mockImplementation((_fn: string, args: { q: string }) =>
+      Promise.resolve(args.q === 'Avengers'
+        ? { data: fourAvengersVolumes(), error: null }
+        : { data: [candidate(args.q, 1), candidate(`${args.q}: Annual`, 0.85)], error: null }))
+
+    const entries = await matchEntries([
+      'Immortal Hulk #1-5',
+      'Darth Vader (2015) #1-6',
+      'Avengers #1',
+      'Daredevil #1',
+    ].join('\n'))
+
+    expect(entries.map((e) => e.chosen)).toEqual([0, 0, null, 0])
+    expect(entries.filter((e) => e.ambiguous)).toHaveLength(1)
   })
 
   it('does not query the catalog for a line it could not parse', async () => {
