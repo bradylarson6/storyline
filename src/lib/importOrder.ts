@@ -51,7 +51,7 @@ async function candidatesFor(q: string, yearHint: number | null): Promise<Series
 const score = (c: SeriesCandidate[]) => c[0]?.score ?? 0
 
 /** Scores this close apart are a tie, not a ranking. */
-const TIE = 0.02
+export const TIE = 0.02
 
 /**
  * Do several volumes match equally well?
@@ -61,12 +61,12 @@ const TIE = 0.02
  * that list is arbitrary, and presenting it as a 100% match is a coin flip
  * dressed as certainty. A line like that has to be asked about, not guessed.
  */
-function isTied(c: SeriesCandidate[]): boolean {
+export function isTied(c: SeriesCandidate[]): boolean {
   return c.length > 1 && c[0].score - c[1].score < TIE
 }
 
 /** Pre-select only when the match is both strong AND unambiguous. */
-function autoSelect(c: SeriesCandidate[]): boolean {
+export function autoSelect(c: SeriesCandidate[]): boolean {
   return c.length > 0 && c[0].score >= CONFIDENT && !isTied(c)
 }
 
