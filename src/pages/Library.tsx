@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAsync, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import * as db from '@/lib/db'
-import { Button, Empty, ErrorBox, Sheet, Tag, useToast, IconButton } from '@/components/ui'
+import { Button, Cover, Empty, ErrorBox, Sheet, Tag, useToast, IconButton } from '@/components/ui'
 import { PlusIcon, FolderIcon, ChevronIcon, SparkIcon, ListIcon, RouteIcon } from '@/components/Icons'
 import { SAMPLE_FOLDERS } from '@/lib/libraryPreview'
 import type { Folder, PlaylistKind } from '@/types/db'
@@ -25,6 +25,26 @@ function folderPath(id: string | null, folders: Map<string, Folder>) {
 function libraryFolder(id: string | null, preview: boolean) {
   const base = preview ? '/library-preview' : '/library'
   return id ? `${base}?folder=${encodeURIComponent(id)}` : base
+}
+
+function LibraryThumbnail({ cover, title, id, Icon }: {
+  cover?: string | null; title: string; id: string; Icon: typeof FolderIcon
+}) {
+  return (
+    <span aria-hidden="true" className="grid h-12 w-9 shrink-0 place-items-center overflow-hidden rounded-md border border-line-hi bg-surface">
+      {cover ? (
+        <Cover src={cover} title={title} slug={id} className="!h-full !w-full !rounded-none" />
+      ) : (
+        <Icon className="h-[18px] w-[18px] text-ink-3" />
+      )}
+    </span>
+  )
+}
+
+const previewFolderArt: Record<string, string> = {
+  'star-wars': 'star-wars-2015-flagship',
+  vader: 'essential-darth-vader',
+  crossovers: 'essential-darth-vader',
 }
 
 export default function Library({ preview = false }: { preview?: boolean }) {
@@ -51,7 +71,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
     return preview ? Promise.resolve(previewJourneys.filter((link) => link.folder_id === folderId)) : db.listFolderJourneys(folderId)
   }, [folderId, preview, previewJourneys, user?.id])
   const journeys = useAsync(async () => {
-    if (!folderId) return []
+    if (!folderId && !preview) return []
     const all = await db.listJourneys()
     return preview ? all.filter((journey) => !journey.user_id) : all
   }, [Boolean(folderId), preview, user?.id])
@@ -207,8 +227,10 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                   <ul className="divide-y divide-line border-y border-line">
                     {visibleFolders.map((folder) => (
                       <li key={folder.id}>
-                        <Link to={libraryFolder(folder.id, preview)} className="focusable flex min-h-14 items-center gap-3 rounded-lg px-3 hover:bg-surface">
-                          <FolderIcon className="h-5 w-5 shrink-0 text-accent" />
+                        <Link to={libraryFolder(folder.id, preview)} className="focusable flex min-h-16 items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface">
+                          <LibraryThumbnail title={folder.name} id={folder.id} Icon={FolderIcon}
+                            cover={byFolder.get(folder.id)?.find((item) => item.cover_url)?.cover_url
+                              ?? (preview ? journeys.data?.find((item) => item.slug === previewFolderArt[folder.id])?.cover_url : null)} />
                           <span className="min-w-0 flex-1 break-words text-sm font-semibold">{folder.name}</span>
                           <ChevronIcon className="h-4 w-4 shrink-0 text-ink-3" />
                         </Link>
@@ -216,8 +238,8 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                     ))}
                     {folderJourneys.map((journey) => (
                       <li key={journey.id} className="flex items-center gap-1">
-                        <Link to={`/journeys/${journey.slug}`} className="focusable flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 hover:bg-surface">
-                          <RouteIcon className="h-5 w-5 shrink-0 text-accent" />
+                        <Link to={`/journeys/${journey.slug}`} className="focusable flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface">
+                          <LibraryThumbnail title={journey.title} id={journey.id} Icon={RouteIcon} cover={journey.cover_url} />
                           <span className="min-w-0 flex-1 break-words text-sm font-semibold">{journey.title}</span>
                           <Tag>Journey</Tag>
                         </Link>
@@ -226,8 +248,8 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                     ))}
                     {(byFolder.get(currentFolder?.id ?? null) ?? []).map((playlist) => (
                       <li key={playlist.id}>
-                        <Link to={`/playlist/${playlist.id}`} className="focusable flex min-h-14 items-center gap-3 rounded-lg px-3 hover:bg-surface">
-                          <ListIcon className="h-5 w-5 shrink-0 text-ink-2" />
+                        <Link to={`/playlist/${playlist.id}`} className="focusable flex min-h-16 items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface">
+                          <LibraryThumbnail title={playlist.name} id={playlist.id} Icon={ListIcon} cover={playlist.cover_url} />
                           <span className="min-w-0 flex-1 break-words text-sm font-semibold">{playlist.name}</span>
                           <ChevronIcon className="h-4 w-4 shrink-0 text-ink-3" />
                         </Link>
@@ -256,9 +278,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
                 key={p.id} to={`/playlist/${p.id}`}
                 className="focusable flex min-h-[60px] items-center gap-3 rounded-xl border border-line bg-elev px-3.5 py-3 hover:bg-surface"
               >
-                {p.kind !== 'manual'
-                  ? <SparkIcon className="h-5 w-5 shrink-0 text-accent" />
-                  : <ListIcon className="h-5 w-5 shrink-0 text-ink-3" />}
+                <LibraryThumbnail title={p.name} id={p.id} cover={p.cover_url} Icon={p.kind === 'manual' ? ListIcon : SparkIcon} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14.5px] font-semibold">{p.name}</p>
                   {p.description ? (
