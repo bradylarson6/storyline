@@ -46,7 +46,10 @@ export default function Home() {
             <Cover src={hero.coverUrl} title={hero.seriesName} slug={hero.seriesSlug ?? hero.issueId}
               eager className="w-full !rounded-lg shadow-lift" />
             <div className="min-w-0">
-              <h2 id="continue-reading-title" className="text-xs font-semibold text-ink-2">Continue reading</h2>
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <h2 id="continue-reading-title" className="text-xs font-semibold text-ink-2">Continue reading</h2>
+                <Link to="/history" className="focusable text-xs font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">Read history</Link>
+              </div>
               <p className="mt-1 break-words text-[clamp(1.4rem,3.7vw,3rem)] font-extrabold leading-tight tracking-tight">{hero.seriesName}</p>
               <p className="mt-1 text-sm font-medium text-ink-2">
                 {hero.number ? `Issue #${hero.number}` : 'Your next issue'}
@@ -113,6 +116,11 @@ export default function Home() {
       ) : null}
 
       {user && cont.error ? <ErrorBox error="Could not load Continue Reading." retry={cont.reload} /> : null}
+      {user && !cont.loading && !hero ? (
+        <Link to="/history" className="focusable mx-4 mt-4 inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-ink-2 hover:text-ink md:mx-6 lg:mx-8">
+          Read history <ChevronIcon className="h-4 w-4" />
+        </Link>
+      ) : null}
 
       {/* ---------------------------- your journeys -------------------------- */}
       <section className="mt-8">

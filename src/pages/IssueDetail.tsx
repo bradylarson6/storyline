@@ -1,3 +1,4 @@
+import { PageBack } from '@/components/PageBack'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
@@ -5,7 +6,7 @@ import { useProgress } from '@/hooks/useProgress'
 import { supabase } from '@/lib/supabase'
 import * as db from '@/lib/db'
 import { Cover, Button, Empty, ErrorBox, useToast } from '@/components/ui'
-import { ChevronLeft, CheckIcon, ListIcon, ChevronIcon } from '@/components/Icons'
+import { CheckIcon, ListIcon, ChevronIcon } from '@/components/Icons'
 import { fmtDate } from '@/lib/format'
 import type { DatePrecision } from '@/types/db'
 
@@ -38,12 +39,7 @@ export default function IssueDetail() {
 
   return (
     <div className="animate-rise mx-auto max-w-5xl px-4 pb-12 pt-5 md:px-6 lg:px-8">
-      <button
-        type="button" onClick={() => nav(-1)} aria-label="Back"
-        className="focusable -ml-1 mb-3 grid h-9 w-9 place-items-center rounded-full text-ink-2 hover:bg-white/[0.07] md:hidden"
-      >
-        <ChevronLeft />
-      </button>
+      <PageBack fallback={i.series_slug ? `/series/${i.series_slug}` : '/explore'} className="mb-3" />
 
       <div className="grid grid-cols-[minmax(90px,30%)_minmax(0,1fr)] items-center gap-x-4 gap-y-5 border-y border-line bg-elev/50 p-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-6 sm:p-5 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <div className="self-start sm:row-span-2">

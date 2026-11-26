@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAsync, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import * as db from '@/lib/db'
@@ -50,6 +50,7 @@ const previewFolderArt: Record<string, string> = {
 export default function Library({ preview = false }: { preview?: boolean }) {
   const { user } = useAuth()
   const toast = useToast()
+  const navigate = useNavigate()
   const [tab, setTab] = useLocal<Tab>('sl.libTab', 'folders')
   const [params, setParams] = useSearchParams()
   const folderId = params.get('folder')
@@ -107,12 +108,13 @@ export default function Library({ preview = false }: { preview?: boolean }) {
 
   async function create() {
     if (!user || !name.trim() || creating) return
+    if (kind !== 'manual') {
+      navigate('/explore', { state: { playlistSetup: { name: name.trim(), kind, folderId: currentFolder?.id ?? null } } })
+      return
+    }
     setCreating(true)
     try {
       const pl = await db.createPlaylist(user.id, name.trim(), kind, currentFolder?.id ?? null)
-      if (kind !== 'manual') {
-        await db.saveSmartRules(pl.id, { match: 'all', rules: [] }, 'publication_asc')
-      }
       setNewOpen(false); setName(''); playlists.reload()
       toast.push(`Created “${pl.name}”`)
     } catch (e) {
@@ -165,9 +167,12 @@ export default function Library({ preview = false }: { preview?: boolean }) {
     <div className="animate-rise px-4 pt-5 md:px-6 lg:px-8">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-[26px] font-extrabold tracking-tight">{preview ? 'Library preview' : 'Library'}</h1>
-        {!preview ? <IconButton label="New playlist" onClick={() => setNewOpen(true)}>
+        {!preview ? <div className="flex items-center gap-2">
+          <Link to="/history" className="focusable inline-flex min-h-10 items-center px-2 text-sm font-semibold text-ink-2 hover:text-ink">Read history</Link>
+          <IconButton label="New playlist" onClick={() => setNewOpen(true)}>
           <PlusIcon />
-        </IconButton> : null}
+          </IconButton>
+        </div> : null}
       </div>
 
       {preview ? <p className="mt-2 text-sm text-ink-2">Try folders and journeys with sample data. Changes stay in this browser.</p> : null}
@@ -336,7 +341,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
         footer={
           <>
             <Button onClick={() => setNewOpen(false)}>Cancel</Button>
-            <Button variant="primary" onClick={create} busy={creating} disabled={!name.trim()}>Create</Button>
+            <Button variant="primary" onClick={create} busy={creating} disabled={!name.trim()}>{kind === 'manual' ? 'Create' : 'Choose filters'}</Button>
           </>
         }
       >

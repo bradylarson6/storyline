@@ -54,6 +54,10 @@ Last updated: 2026-11-26
 - Home's Continue Reading opens an in-progress comic issue or the first unread
   issue in a recent run, shows its real issue count, and omits caught-up runs.
   Other active runs appear as compact links beneath the lead.
+- Read history is available from Home and Library and lists currently completed
+  items newest first. Marking an item unread removes it from this view.
+- Adding a series to a manual playlist appends missing issues in catalog order
+  and uses the series ID for display grouping only.
 - Playlist detail collapsing by series while `position` stays canonical.
 - Journey reading orders collapse by **consecutive** series run, so a crossover
   stays visibly interleaved; owners can reorder groups by drag (pointer events,
@@ -224,6 +228,10 @@ Nothing currently in flight.
   Each verified against sources, versioned, spoiler-free. **"Road to Doomsday"
   must not imply a confirmed film adaptation.**
 - Saved filter presets and convert-filters-to-smart-playlist.
+- Library smart and hybrid playlist creation opens the Explore rule picker
+  before saving. Existing ruleless lists can be configured from their page.
+- Explore filters open at every viewport size. Detail and import pages show a
+  Back action with a fallback for direct links.
 - Hybrid playlists: follow a series, auto-add future issues.
 - Reading goals and statistics (optional, quiet — not a productivity tracker).
 - Verified external reading links with `exact` / `provider` / `search` precision.
@@ -236,6 +244,10 @@ Nothing currently in flight.
 - Deterministic recommendations from favourites, history and ratings.
 
 ### Phase 3 — under consideration
+- **Long-term direction:** make Storyline the single place to read, organize,
+  and track reading where content access allows. Start with owned content and
+  open formats. Support licensed catalogs in-app through provider agreements
+  or supported integrations, with verified external links for other titles.
 - **Scripture tracking.** Fits the existing model almost directly: a book like
   1 Nephi is a `series`, chapters are `issues`. Costs one `media_kind` enum
   value plus seed data. Gospel Library deep links use the existing

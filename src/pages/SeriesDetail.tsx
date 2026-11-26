@@ -1,3 +1,4 @@
+import { PageBack } from '@/components/PageBack'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAsync, useLocal } from '@/hooks/useAsync'
@@ -7,7 +8,7 @@ import * as db from '@/lib/db'
 import { ensureIssues, addSeriesToJourney, createJourneyFromSeries } from '@/lib/importOrder'
 import { Cover, Button, Tag, Empty, ErrorBox, Sheet, useToast, Unknown, IconButton } from '@/components/ui'
 import { IssueList } from '@/components/IssueList'
-import { ChevronLeft, PlusIcon, HeartIcon, InfoIcon } from '@/components/Icons'
+import { PlusIcon, HeartIcon, InfoIcon } from '@/components/Icons'
 import { fmtRun, statusLabel, confidenceLabel, completionLabel } from '@/lib/format'
 import type { SeriesStatus, Confidence } from '@/types/db'
 
@@ -22,6 +23,7 @@ export default function SeriesDetail() {
   const toast = useToast()
   const [tab, setTab] = useLocal<Tab>('sl.seriesTab', 'issues')
   const [addOpen, setAddOpen] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   const series = useAsync(() => db.getSeriesBySlug(slug), [slug])
   const sid = series.data?.id as string | undefined
@@ -79,22 +81,24 @@ export default function SeriesDetail() {
   const totalIssues = (issues.data?.length ?? 0) || s.issue_count || 0
 
   async function addToPlaylist(playlistId: string) {
-    if (!sid) return
+    if (!sid || adding) return
+    setAdding(true)
     try {
       const n = await db.addSeriesToPlaylist(playlistId, sid)
       setAddOpen(false)
-      toast.push(`Added ${n} issue${n === 1 ? '' : 's'}`)
+      toast.push(n ? `Added ${n} issue${n === 1 ? '' : 's'}` : 'This playlist already has these issues')
     } catch (e) {
       toast.push(e instanceof Error ? e.message : 'Could not add', 'err')
-    }
+    } finally { setAdding(false) }
   }
 
   async function addToJourney(versionId: string | null, title: string) {
-    if (!sid) return
+    if (!sid || adding) return
     if (!versionId) {
       toast.push(`“${title}” has no current version to add to`, 'err')
       return
     }
+    setAdding(true)
     try {
       const res = await addSeriesToJourney(versionId, sid)
       setAddOpen(false)
@@ -103,11 +107,12 @@ export default function SeriesDetail() {
         : `Added ${res.added} issue${res.added === 1 ? '' : 's'} to “${title}”`)
     } catch (e) {
       toast.push(e instanceof Error ? e.message : 'Could not add', 'err')
-    }
+    } finally { setAdding(false) }
   }
 
   async function newJourneyWithSeries() {
-    if (!user || !sid) return
+    if (!user || !sid || adding) return
+    setAdding(true)
     try {
       const res = await createJourneyFromSeries(user.id, s.name, sid)
       setAddOpen(false)
@@ -115,20 +120,24 @@ export default function SeriesDetail() {
       nav(`/journeys/${res.slug}`)
     } catch (e) {
       toast.push(e instanceof Error ? e.message : 'Could not create', 'err')
-    }
+    } finally { setAdding(false) }
   }
 
   async function newPlaylistWithSeries() {
-    if (!user || !sid) return
+    if (!user || !sid || adding) return
+    setAdding(true)
+    let createdId: string | undefined
     try {
       const pl = await db.createPlaylist(user.id, s.name, 'manual')
+      createdId = pl.id
       const n = await db.addSeriesToPlaylist(pl.id, sid)
       setAddOpen(false)
       toast.push(`Created “${s.name}” with ${n} issues`)
       nav(`/playlist/${pl.id}`)
     } catch (e) {
+      if (createdId) await db.deletePlaylist(createdId).catch(() => {})
       toast.push(e instanceof Error ? e.message : 'Could not create', 'err')
-    }
+    } finally { setAdding(false) }
   }
 
   return (
@@ -143,12 +152,7 @@ export default function SeriesDetail() {
           <div className="absolute inset-0 bg-gradient-to-b from-bg/40 via-bg/70 to-bg" />
         </div>
 
-        <button
-          type="button" onClick={() => nav(-1)} aria-label="Back"
-          className="focusable absolute left-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-black/45 text-white backdrop-blur hover:bg-black/65 md:hidden"
-        >
-          <ChevronLeft />
-        </button>
+        <PageBack fallback={'/explore'} className="absolute left-4 top-3 z-10 bg-bg/80" />
 
         <div className="relative -mt-24 px-4 md:px-6 lg:-mt-32 lg:px-8">
           <div className="flex items-end gap-4">
@@ -363,7 +367,7 @@ export default function SeriesDetail() {
           <div className="flex flex-col gap-1">
             {playlists.data.filter((p) => p.kind !== 'smart').map((p) => (
               <button
-                key={p.id} type="button" onClick={() => addToPlaylist(p.id)}
+                key={p.id} type="button" disabled={adding || issues.loading} onClick={() => addToPlaylist(p.id)}
                 className="focusable flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-left hover:bg-white/[0.05]"
               >
                 <span className="flex-1 truncate text-[14px] font-medium">{p.name}</span>
@@ -375,7 +379,7 @@ export default function SeriesDetail() {
           <p className="px-1 text-[13.5px] text-ink-3">You have no playlists yet.</p>
         )}
         <div className="mt-3">
-          <Button variant="primary" className="w-full" onClick={newPlaylistWithSeries}>
+          <Button variant="primary" className="w-full" busy={adding} disabled={issues.loading} onClick={newPlaylistWithSeries}>
             <PlusIcon className="h-4 w-4" /> New playlist from this series
           </Button>
         </div>
@@ -387,7 +391,7 @@ export default function SeriesDetail() {
           <div className="flex flex-col gap-1">
             {journeys.data.map((jj) => (
               <button
-                key={jj.id} type="button" onClick={() => addToJourney(jj.version_id, jj.title)}
+                key={jj.id} type="button" disabled={adding} onClick={() => addToJourney(jj.version_id, jj.title)}
                 className="focusable flex min-h-[48px] items-center gap-3 rounded-xl px-3 text-left hover:bg-white/[0.05]"
               >
                 <span className="flex-1 truncate text-[14px] font-medium">{jj.title}</span>
@@ -402,7 +406,7 @@ export default function SeriesDetail() {
           </p>
         )}
         <div className="mt-3">
-          <Button className="w-full" onClick={newJourneyWithSeries}>
+          <Button className="w-full" busy={adding} onClick={newJourneyWithSeries}>
             <PlusIcon className="h-4 w-4" /> New journey from this series
           </Button>
         </div>

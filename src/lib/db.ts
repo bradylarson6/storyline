@@ -495,36 +495,54 @@ export async function addIssuesToPlaylist(
   items: { issueId: string; seriesId: string | null }[],
   startAt?: number,
 ) {
-  if (!items.length) return
-  let base = startAt
-  if (base == null) {
-    const { data } = await supabase
-      .from('playlist_entries').select('position')
-      .eq('playlist_id', playlistId).order('position', { ascending: false }).limit(1)
-    base = data?.length ? Number(data[0].position) : 0
+  const unique = [...new Map(items.map((item) => [item.issueId, item])).values()]
+  if (!unique.length) return 0
+  const batches = []
+  for (let offset = 0; offset < unique.length; offset += 100) {
+    batches.push(unique.slice(offset, offset + 100).map((item) => item.issueId))
   }
-  const rows = items.map((it, i) => ({
-    playlist_id: playlistId,
-    position: base! + i + 1,
-    kind: 'issue' as const,
-    issue_id: it.issueId,
-    series_id: it.seriesId,
-    group_series_id: it.seriesId,
-  }))
-  const { error } = await supabase
-    .from('playlist_entries').upsert(rows, { onConflict: 'playlist_id,issue_id', ignoreDuplicates: true })
-  if (error) throw error
-  await supabase.from('playlists')
-    .update({ updated_at: new Date().toISOString() }).eq('id', playlistId)
+
+  // The unique issue index is partial, so PostgREST cannot infer it for upsert.
+  // Read existing entries and retry a conflicting insert once if another request wins.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const existing = new Set<string>()
+    const reads = await Promise.all(batches.map((ids) => supabase
+      .from('playlist_entries').select('issue_id').eq('playlist_id', playlistId).in('issue_id', ids)))
+    for (const { data, error } of reads) {
+      if (error) throw error
+      for (const row of data ?? []) if (row.issue_id) existing.add(row.issue_id)
+    }
+    const pending = unique.filter((item) => !existing.has(item.issueId))
+    if (!pending.length) return 0
+
+    let base = startAt ?? 0
+    if (startAt == null) {
+      const { data, error } = await supabase.from('playlist_entries').select('position')
+        .eq('playlist_id', playlistId).order('position', { ascending: false }).limit(1)
+      if (error) throw error
+      base = Number(data?.[0]?.position ?? 0)
+    }
+
+    const { error } = await supabase.from('playlist_entries').insert(pending.map((item, index) => ({
+      playlist_id: playlistId,
+      position: base + index + 1,
+      kind: 'issue' as const,
+      issue_id: item.issueId,
+      group_series_id: item.seriesId,
+    })))
+    if (!error) {
+      await supabase.from('playlists').update({ updated_at: new Date().toISOString() }).eq('id', playlistId)
+      return pending.length
+    }
+    if (error.code !== '23505' || attempt === 1) throw error
+  }
+  return 0
 }
 
 export async function addSeriesToPlaylist(playlistId: string, seriesId: string) {
   const issues = await getSeriesIssues(seriesId)
-  await addIssuesToPlaylist(
-    playlistId,
-    issues.map((i) => ({ issueId: i.issue_id as string, seriesId })),
-  )
-  return issues.length
+  if (!issues.length) throw new Error('No issues are available to add for this series yet.')
+  return addIssuesToPlaylist(playlistId, issues.map((issue) => ({ issueId: issue.issue_id as string, seriesId })))
 }
 
 export async function removePlaylistEntry(playlistId: string, issueId: string) {
@@ -536,8 +554,9 @@ export async function removePlaylistEntry(playlistId: string, issueId: string) {
 /* ------------------------------ smart rules ------------------------ */
 
 export async function getSmartRules(playlistId: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('smart_playlist_rules').select('*').eq('playlist_id', playlistId).maybeSingle()
+  if (error) throw error
   return data
 }
 

@@ -1,3 +1,4 @@
+import { PageBack } from '@/components/PageBack'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAsync } from '@/hooks/useAsync'
@@ -7,7 +8,7 @@ import * as db from '@/lib/db'
 import {
   Cover, Button, Empty, ErrorBox, ProgressBar, Tag, useToast, Sheet, IconButton,
 } from '@/components/ui'
-import { ChevronLeft, ChevronDown, CheckIcon, TrashIcon, SparkIcon } from '@/components/Icons'
+import { ChevronDown, CheckIcon, TrashIcon, SparkIcon } from '@/components/Icons'
 import { pct } from '@/lib/format'
 import type { ResolvedRow } from '@/lib/db'
 
@@ -34,6 +35,9 @@ export default function PlaylistDetail() {
 
   const playlist = useAsync(() => db.getPlaylist(id), [id])
   const rows = useAsync(() => db.resolvePlaylist(id), [id])
+
+  const smart = playlist.data?.kind === 'smart' || playlist.data?.kind === 'hybrid'
+  const rules = useAsync(() => smart ? db.getSmartRules(id) : Promise.resolve(null), [id, smart])
 
   const issueIds = useMemo(
     () => (rows.data ?? []).map((r) => r.r_issue_id).filter(Boolean) as string[],
@@ -89,16 +93,11 @@ export default function PlaylistDetail() {
     <div className="animate-rise px-4 pt-4 md:px-6 lg:px-8">
       {p.folder_id ? (
         <Link to={`/library?folder=${encodeURIComponent(p.folder_id)}`} className="focusable mb-3 inline-flex min-h-9 items-center gap-1 text-sm text-ink-2 hover:text-ink">
-          <ChevronLeft /> Back to folder
+          Back to folder
         </Link>
       ) : null}
       <div className="flex items-start gap-2">
-        <button
-          type="button" onClick={() => nav(-1)} aria-label="Back"
-          className="focusable -ml-1 mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-white/[0.07] md:hidden"
-        >
-          <ChevronLeft />
-        </button>
+        <PageBack fallback={p.folder_id ? `/library?folder=${encodeURIComponent(p.folder_id)}` : '/library'} className="mb-3" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[23px] font-extrabold tracking-tight">{p.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -117,6 +116,16 @@ export default function PlaylistDetail() {
 
       {p.description ? (
         <p className="mt-3 max-w-2xl text-[13px] leading-relaxed text-ink-3">{p.description}</p>
+      ) : null}
+
+      {smart && !rules.loading && !rules.error && !rules.data?.definition?.rules?.length ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-elev p-3">
+          <p className="text-sm text-ink-2">This playlist has no rules. Choose filters to control what it includes.</p>
+          <Link to="/explore" state={{ playlistSetup: { name: p.name, kind: p.kind, folderId: p.folder_id, playlistId: p.id } }}
+            className="focusable inline-flex min-h-10 items-center rounded-lg bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-hi">
+            Set up rules
+          </Link>
+        </div>
       ) : null}
 
       {rows.error ? <ErrorBox error={rows.error} retry={rows.reload} /> : null}
