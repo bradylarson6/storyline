@@ -284,6 +284,7 @@ export interface FilterState {
   issueCountMin: number | null
   issueCountMax: number | null
   sort: 'relevance' | 'title_asc' | 'year_desc' | 'year_asc' | 'issues_desc' | 'issues_asc'
+      | 'starters' | 'established'
 }
 
 export const emptyFilters = (): FilterState => ({

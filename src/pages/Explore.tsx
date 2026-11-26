@@ -258,6 +258,8 @@ export default function Explore() {
               <option value="title_asc">Title A–Z</option>
               <option value="year_desc">Newest first</option>
               <option value="year_asc">Oldest first</option>
+              <option value="starters">Good places to start</option>
+              <option value="established">Long-running</option>
               <option value="issues_desc">Longest run</option>
               <option value="issues_asc">Shortest run</option>
             </select>

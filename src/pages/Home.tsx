@@ -88,26 +88,14 @@ export default function Home() {
 
   /* ---- A beginner-friendly shelf. Deterministic query, no recommender. ---- */
   const starters = useAsync(async () => {
-    const { rows } = await db.exploreSeries(
-      { ...emptyish(), beginnerOnly: true, sort: 'year_desc' }, 18, 0,
-    )
-    if (rows.length >= 6) return rows
-    // The catalog has no editorial "beginner friendly" flag -- Metron does not
-    // supply one -- so derive a real starting point from verified metadata
-    // instead of inverting the section's meaning: short, finished runs, recent
-    // first. Falling back to `issues_desc` put 1,698-issue anthologies under a
-    // heading that promises short, self-contained stories.
-    const short = await db.exploreSeries(
-      {
-        ...emptyish(),
-        statuses: ['limited', 'completed'],
-        issueCountMin: 4,
-        issueCountMax: 12,
-        sort: 'year_desc',
-      },
-      18, 0,
-    )
-    return short.rows
+    // `beginner_friendly` is null for all 18,149 series -- Metron supplies no
+    // such flag -- so the server's `starters` ordering stands in for it: short,
+    // finished runs that actually have cover art, meatiest first. Previously
+    // this ran two queries and fell back client-side; the fallback also let
+    // through series with no artwork, which looks broken on a shelf that is
+    // entirely covers.
+    const { rows } = await db.exploreSeries({ ...emptyish(), sort: 'starters' }, 18, 0)
+    return rows
   }, [])
 
   const hero = cont.data && cont.data.length > 0 ? cont.data[Math.min(heroIdx, cont.data.length - 1)] : null
