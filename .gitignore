@@ -11,3 +11,6 @@ dist-ssr
 data/metron/
 *.tsbuildinfo
 data/metron/
+
+# Open Library response cache (regenerable via scripts/build_books_seed.py)
+data/catalog/research/.ol-cache/
