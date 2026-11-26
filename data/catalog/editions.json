@@ -1,0 +1,1682 @@
+[
+  {
+    "slug": "thrawn-hardcover",
+    "book_slug": "thrawn",
+    "book_series": "thrawn-canon",
+    "title": "Thrawn",
+    "format": "hardcover",
+    "publisher": "del-rey",
+    "isbn13": "9780345511270",
+    "isbn10": "0345511271",
+    "publication_date": "2017-01-01",
+    "date_precision": "year",
+    "page_count": 427,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780345511270-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL27231053M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "thrawn-alliances-paperback",
+    "book_slug": "thrawn-alliances",
+    "book_series": "thrawn-canon",
+    "title": "Thrawn",
+    "format": "paperback",
+    "publisher": "del-rey-an-imprint-of-random-house",
+    "isbn13": "9780525480488",
+    "isbn10": "052548048X",
+    "publication_date": "2018-01-01",
+    "date_precision": "year",
+    "page_count": 342,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780525480488-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL26960949M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "thrawn-treason-hardcover",
+    "book_slug": "thrawn-treason",
+    "book_series": "thrawn-canon",
+    "title": "Treason",
+    "format": "hardcover",
+    "publisher": "del-ray",
+    "isbn13": "9781984820983",
+    "isbn10": null,
+    "publication_date": "2019-01-01",
+    "date_precision": "year",
+    "page_count": 333,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781984820983-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL27242253M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "bloodline-paperback",
+    "book_slug": "bloodline",
+    "book_series": null,
+    "title": "Star Wars",
+    "format": "paperback",
+    "publisher": "penguin-random-house",
+    "isbn13": "9780099594284",
+    "isbn10": null,
+    "publication_date": "2016-01-01",
+    "date_precision": "year",
+    "page_count": 432,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780099594284-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL28605666M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "master-and-apprentice-paperback",
+    "book_slug": "master-and-apprentice",
+    "book_series": null,
+    "title": "Master and Apprentice (Star Wars)",
+    "format": "paperback",
+    "publisher": "penguin-random-house",
+    "isbn13": "9781787462403",
+    "isbn10": "1787462404",
+    "publication_date": "2019-01-01",
+    "date_precision": "year",
+    "page_count": 368,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781787462403-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL29448070M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "light-of-the-jedi-paperback",
+    "book_slug": "light-of-the-jedi",
+    "book_series": null,
+    "title": "Light of the Jedi",
+    "format": "paperback",
+    "publisher": "random-house-publishing-group",
+    "isbn13": "9780593157718",
+    "isbn10": "0593157710",
+    "publication_date": "2021-01-05",
+    "date_precision": "day",
+    "page_count": 336,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780593157718-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL29873215M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "aftermath-paperback",
+    "book_slug": "aftermath",
+    "book_series": null,
+    "title": "Aftermath, Book 1",
+    "format": "paperback",
+    "publisher": "del-rey",
+    "isbn13": "9781101885925",
+    "isbn10": "1101885920",
+    "publication_date": "2016-03-29",
+    "date_precision": "day",
+    "page_count": 432,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781101885925-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL27422279M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "heir-to-the-empire-paperback",
+    "book_slug": "heir-to-the-empire",
+    "book_series": "the-thrawn-trilogy",
+    "title": "Heir to the Empire",
+    "format": "paperback",
+    "publisher": "penguin-random-house",
+    "isbn13": "9781787466326",
+    "isbn10": null,
+    "publication_date": "2020-01-01",
+    "date_precision": "year",
+    "page_count": 400,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781787466326-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL29501160M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "heir-to-the-empire-audiobook",
+    "book_slug": "heir-to-the-empire",
+    "book_series": "the-thrawn-trilogy",
+    "title": "Heir to the Empire (Star Wars: The Thrawn Trilogy, Vol. 1)",
+    "format": "audiobook",
+    "publisher": "random-house-audio",
+    "isbn13": "9780553452969",
+    "isbn10": "0553452967",
+    "publication_date": "1991-05-01",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780553452969-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7827462M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "dark-force-rising-paperback",
+    "book_slug": "dark-force-rising",
+    "book_series": "the-thrawn-trilogy",
+    "title": "Dark force rising",
+    "format": "paperback",
+    "publisher": "bantam-books",
+    "isbn13": "9780553560718",
+    "isbn10": "0553560719",
+    "publication_date": "1993-01-01",
+    "date_precision": "year",
+    "page_count": 439,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780553560718-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL24950688M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "dark-force-rising-audiobook",
+    "book_slug": "dark-force-rising",
+    "book_series": "the-thrawn-trilogy",
+    "title": "Dark Force Rising (Star Wars Vol. 2)",
+    "format": "audiobook",
+    "publisher": "random-house-audio",
+    "isbn13": "9780553470550",
+    "isbn10": "0553470558",
+    "publication_date": "1992-05-01",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780553470550-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7827567M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-last-command-paperback",
+    "book_slug": "the-last-command",
+    "book_series": "the-thrawn-trilogy",
+    "title": "The Last Command (Star Wars: The Thrawn Trilogy, Vol. 3)",
+    "format": "paperback",
+    "publisher": "spectra",
+    "isbn13": "9780553564921",
+    "isbn10": "0553564927",
+    "publication_date": "1994-01-01",
+    "date_precision": "day",
+    "page_count": 467,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780553564921-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7829269M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-last-command-audiobook",
+    "book_slug": "the-last-command",
+    "book_series": "the-thrawn-trilogy",
+    "title": "The Last Command (Star Wars: Thrawn Trilogy, Vol. 3)",
+    "format": "audiobook",
+    "publisher": "random-house-audio",
+    "isbn13": "9780553471571",
+    "isbn10": "0553471570",
+    "publication_date": "1993-04-01",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780553471571-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7827616M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "path-of-destruction-paperback",
+    "book_slug": "path-of-destruction",
+    "book_series": null,
+    "title": "Path of Destruction : Star Wars Legends",
+    "format": "paperback",
+    "publisher": "random-house-publishing-group",
+    "isbn13": "9780307795823",
+    "isbn10": null,
+    "publication_date": "2011-01-01",
+    "date_precision": "year",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780307795823-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL38350742M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "shatterpoint-paperback",
+    "book_slug": "shatterpoint",
+    "book_series": null,
+    "title": "Shatterpoint (Star Wars: Clone Wars Novel)",
+    "format": "paperback",
+    "publisher": "del-rey",
+    "isbn13": "9780345455741",
+    "isbn10": "0345455746",
+    "publication_date": "2004-04-27",
+    "date_precision": "day",
+    "page_count": 432,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780345455741-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL9350501M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "shatterpoint-audiobook",
+    "book_slug": "shatterpoint",
+    "book_series": null,
+    "title": "Shatterpoint (Star Wars: Clone Wars Novel)",
+    "format": "audiobook",
+    "publisher": "random-house-audio",
+    "isbn13": "9780553713671",
+    "isbn10": "0553713671",
+    "publication_date": "2003-06-03",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780553713671-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7850169M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "revan-paperback",
+    "book_slug": "revan",
+    "book_series": null,
+    "title": "Revan",
+    "format": "paperback",
+    "publisher": "del-rey-penguin-random-house-llc",
+    "isbn13": "9780593498934",
+    "isbn10": "0593498933",
+    "publication_date": "2012-10-01",
+    "date_precision": "month",
+    "page_count": 352,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780593498934-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL38574132M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "marvel-comics-the-untold-story-hardcover",
+    "book_slug": "marvel-comics-the-untold-story",
+    "book_series": null,
+    "title": "Marvel Comics",
+    "format": "hardcover",
+    "publisher": "harper",
+    "isbn13": "9780061992100",
+    "isbn10": null,
+    "publication_date": "2012-01-01",
+    "date_precision": "year",
+    "page_count": 485,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780061992100-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL25283466M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "watchmen-hardcover",
+    "book_slug": "watchmen",
+    "book_series": null,
+    "title": "Watchmen annotated",
+    "format": "hardcover",
+    "publisher": "dc-comics",
+    "isbn13": "9781401265564",
+    "isbn10": "1401265561",
+    "publication_date": "2017-01-01",
+    "date_precision": "year",
+    "page_count": 424,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781401265564-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL26938871M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-hobbit-hardcover",
+    "book_slug": "the-hobbit",
+    "book_series": null,
+    "title": "The Hobbit",
+    "format": "hardcover",
+    "publisher": "houghton-mifflin",
+    "isbn13": "9780618968633",
+    "isbn10": "0618968636",
+    "publication_date": "2012-01-01",
+    "date_precision": "year",
+    "page_count": 320,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780618968633-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL18291983M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-hobbit-audiobook",
+    "book_slug": "the-hobbit",
+    "book_series": null,
+    "title": "The Hobbit [UNABRIDGED]",
+    "format": "audiobook",
+    "publisher": "recorded-books",
+    "isbn13": "9781402536946",
+    "isbn10": "1402536941",
+    "publication_date": "2002-11-01",
+    "date_precision": "month",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781402536946-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL8373889M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-fellowship-of-the-ring-hardcover",
+    "book_slug": "the-fellowship-of-the-ring",
+    "book_series": "the-lord-of-the-rings",
+    "title": "The Fellowship of the Ring",
+    "format": "hardcover",
+    "publisher": "houghton-mifflin-co",
+    "isbn13": "9780395082546",
+    "isbn10": "0395082544",
+    "publication_date": "1986-01-01",
+    "date_precision": "year",
+    "page_count": 423,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780395082546-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL2083847M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-fellowship-of-the-ring-audiobook",
+    "book_slug": "the-fellowship-of-the-ring",
+    "book_series": "the-lord-of-the-rings",
+    "title": "The Fellowship of the Ring",
+    "format": "audiobook",
+    "publisher": "recorded-books",
+    "isbn13": "9781461836148",
+    "isbn10": "146183614X",
+    "publication_date": "2011-05-01",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781461836148-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL26452599M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-two-towers-paperback",
+    "book_slug": "the-two-towers",
+    "book_series": "the-lord-of-the-rings",
+    "title": "The Two Towers",
+    "format": "paperback",
+    "publisher": "harpercollins-publishers",
+    "isbn13": "9780261102361",
+    "isbn10": "0261102362",
+    "publication_date": "1999-01-01",
+    "date_precision": "year",
+    "page_count": 449,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780261102361-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL36619907M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-two-towers-audiobook",
+    "book_slug": "the-two-towers",
+    "book_series": "the-lord-of-the-rings",
+    "title": "The Two Towers",
+    "format": "audiobook",
+    "publisher": "recorded-books-inc",
+    "isbn13": "9781705047613",
+    "isbn10": "1705047610",
+    "publication_date": "2021-09-16",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781705047613-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL35672197M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-return-of-the-king-hardcover",
+    "book_slug": "the-return-of-the-king",
+    "book_series": "the-lord-of-the-rings",
+    "title": "The Return of The King",
+    "format": "hardcover",
+    "publisher": "houghton-mifflin",
+    "isbn13": "9780618260553",
+    "isbn10": "0618260552",
+    "publication_date": "2002-01-01",
+    "date_precision": "year",
+    "page_count": 1170,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780618260553-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL3777334M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-return-of-the-king-audiobook",
+    "book_slug": "the-return-of-the-king",
+    "book_series": "the-lord-of-the-rings",
+    "title": "The Return of the King",
+    "format": "audiobook",
+    "publisher": "recorded-books",
+    "isbn13": "9780788789557",
+    "isbn10": "0788789554",
+    "publication_date": "2001-06-01",
+    "date_precision": "month",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780788789557-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL8151614M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-name-of-the-wind-hardcover",
+    "book_slug": "the-name-of-the-wind",
+    "book_series": null,
+    "title": "The Name of the Wind",
+    "format": "hardcover",
+    "publisher": "daw-books",
+    "isbn13": "9780756404079",
+    "isbn10": "075640407X",
+    "publication_date": "2007-01-01",
+    "date_precision": "year",
+    "page_count": 661,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780756404079-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL16159793M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-way-of-kings-paperback",
+    "book_slug": "the-way-of-kings",
+    "book_series": null,
+    "title": "The Way of Kings",
+    "format": "paperback",
+    "publisher": "tor",
+    "isbn13": "9780765326355",
+    "isbn10": null,
+    "publication_date": "2010-01-01",
+    "date_precision": "year",
+    "page_count": 1007,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780765326355-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL24383834M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-way-of-kings-audiobook",
+    "book_slug": "the-way-of-kings",
+    "book_series": null,
+    "title": "The Way of Kings",
+    "format": "audiobook",
+    "publisher": "macmillan-audio",
+    "isbn13": "9781427209764",
+    "isbn10": null,
+    "publication_date": "2010-08-31",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781427209764-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL57480678M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "mistborn-the-final-empire-paperback",
+    "book_slug": "mistborn-the-final-empire",
+    "book_series": null,
+    "title": "The Final Empire",
+    "format": "paperback",
+    "publisher": "dragonsteel-llc",
+    "isbn13": "9781938570599",
+    "isbn10": null,
+    "publication_date": "2025-01-01",
+    "date_precision": "year",
+    "page_count": 552,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781938570599-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL62594701M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "a-game-of-thrones-paperback",
+    "book_slug": "a-game-of-thrones",
+    "book_series": null,
+    "title": "A Game of Thrones",
+    "format": "paperback",
+    "publisher": "bantam-books",
+    "isbn13": "9780553386790",
+    "isbn10": "0553386794",
+    "publication_date": "2011-01-01",
+    "date_precision": "year",
+    "page_count": 694,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780553386790-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL24844227M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "a-game-of-thrones-audiobook",
+    "book_slug": "a-game-of-thrones",
+    "book_series": null,
+    "title": "A Game of Thrones",
+    "format": "audiobook",
+    "publisher": "random-house-audio",
+    "isbn13": "9780739308684",
+    "isbn10": "0739308688",
+    "publication_date": "2004-01-13",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780739308684-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7914095M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "dune-paperback",
+    "book_slug": "dune",
+    "book_series": null,
+    "title": "Dune",
+    "format": "paperback",
+    "publisher": "berkley-books",
+    "isbn13": "9780425046876",
+    "isbn10": "0425046877",
+    "publication_date": "1977-01-01",
+    "date_precision": "year",
+    "page_count": 535,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780425046876-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL24949851M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "dune-audiobook",
+    "book_slug": "dune",
+    "book_series": null,
+    "title": "Dune (Unabridged Audio CD)",
+    "format": "audiobook",
+    "publisher": "books-on-tape-inc",
+    "isbn13": "9780736692403",
+    "isbn10": "0736692401",
+    "publication_date": "2003-01-01",
+    "date_precision": "year",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780736692403-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7893461M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "enders-game-paperback",
+    "book_slug": "enders-game",
+    "book_series": null,
+    "title": "Ender's Game",
+    "format": "paperback",
+    "publisher": "starscape",
+    "isbn13": "9780765342294",
+    "isbn10": "0765342294",
+    "publication_date": "2002-02-01",
+    "date_precision": "month",
+    "page_count": 324,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780765342294-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL3656972M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "enders-game-audiobook",
+    "book_slug": "enders-game",
+    "book_series": null,
+    "title": "Ender's Game",
+    "format": "audiobook",
+    "publisher": "fantastic-audio",
+    "isbn13": "9781574535365",
+    "isbn10": "1574535366",
+    "publication_date": "2002-08-01",
+    "date_precision": "month",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781574535365-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL8741797M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "neuromancer-hardcover",
+    "book_slug": "neuromancer",
+    "book_series": null,
+    "title": "Neuromancer",
+    "format": "hardcover",
+    "publisher": "penguin-classics",
+    "isbn13": "9780143111603",
+    "isbn10": "0143111604",
+    "publication_date": "2016-10-25",
+    "date_precision": "day",
+    "page_count": 304,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780143111603-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL27444262M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "neuromancer-audiobook",
+    "book_slug": "neuromancer",
+    "book_series": null,
+    "title": "Neuromancer",
+    "format": "audiobook",
+    "publisher": "brand-books-on-tape",
+    "isbn13": "9780307969941",
+    "isbn10": "0307969940",
+    "publication_date": "2011-05-21",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780307969941-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL28121234M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "project-hail-mary-paperback",
+    "book_slug": "project-hail-mary",
+    "book_series": null,
+    "title": "Project Hail Mary",
+    "format": "paperback",
+    "publisher": "penguin-books-limited",
+    "isbn13": "9781804953693",
+    "isbn10": null,
+    "publication_date": "2025-12-04",
+    "date_precision": "day",
+    "page_count": 496,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781804953693-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL60855498M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-martian-hardcover",
+    "book_slug": "the-martian",
+    "book_series": null,
+    "title": "The Martian",
+    "format": "hardcover",
+    "publisher": "crown-publishers",
+    "isbn13": "9780804139021",
+    "isbn10": "0804139024",
+    "publication_date": "2014-01-01",
+    "date_precision": "year",
+    "page_count": 369,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780804139021-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL32815550M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "good-to-great-hardcover",
+    "book_slug": "good-to-great",
+    "book_series": null,
+    "title": "Good to Great",
+    "format": "hardcover",
+    "publisher": "harperbusiness",
+    "isbn13": "9780066620992",
+    "isbn10": "0066620996",
+    "publication_date": "2001-01-01",
+    "date_precision": "year",
+    "page_count": 300,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780066620992-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7293515M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "good-to-great-audiobook",
+    "book_slug": "good-to-great",
+    "book_series": null,
+    "title": "Good to Great",
+    "format": "audiobook",
+    "publisher": "harperaudio",
+    "isbn13": "9780694526079",
+    "isbn10": "069452607X",
+    "publication_date": "2001-10-16",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780694526079-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7759935M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "zero-to-one-hardcover",
+    "book_slug": "zero-to-one",
+    "book_series": null,
+    "title": "Zero to One",
+    "format": "hardcover",
+    "publisher": "crown-business",
+    "isbn13": "9780804139298",
+    "isbn10": "0804139296",
+    "publication_date": "2014-01-01",
+    "date_precision": "year",
+    "page_count": 195,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780804139298-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL25648567M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "zero-to-one-audiobook",
+    "book_slug": "zero-to-one",
+    "book_series": null,
+    "title": "Zero to One",
+    "format": "audiobook",
+    "publisher": "random-house-audio",
+    "isbn13": "9780804165259",
+    "isbn10": "0804165254",
+    "publication_date": "2014-09-16",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780804165259-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL27546580M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-lean-startup-paperback",
+    "book_slug": "the-lean-startup",
+    "book_series": null,
+    "title": "The Lean Startup",
+    "format": "paperback",
+    "publisher": "portfolio-penguin",
+    "isbn13": "9780670921607",
+    "isbn10": null,
+    "publication_date": "2011-01-01",
+    "date_precision": "year",
+    "page_count": 320,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780670921607-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL27876905M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "shoe-dog-paperback",
+    "book_slug": "shoe-dog",
+    "book_series": null,
+    "title": "Shoe dog",
+    "format": "paperback",
+    "publisher": "scribner-an-imprint-of-simon-schuster-inc",
+    "isbn13": "9781501135910",
+    "isbn10": "1501135910",
+    "publication_date": "2016-01-01",
+    "date_precision": "year",
+    "page_count": 386,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781501135910-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL27206755M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-psychology-of-money-paperback",
+    "book_slug": "the-psychology-of-money",
+    "book_series": null,
+    "title": "The Psychology of Money",
+    "format": "paperback",
+    "publisher": "harriman-house",
+    "isbn13": "9781804090114",
+    "isbn10": null,
+    "publication_date": "2020-09-08",
+    "date_precision": "day",
+    "page_count": 242,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781804090114-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL51726888M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-intelligent-investor-paperback",
+    "book_slug": "the-intelligent-investor",
+    "book_series": null,
+    "title": "The Intelligent Investor",
+    "format": "paperback",
+    "publisher": "harper-business",
+    "isbn13": "9780063497474",
+    "isbn10": "0063497476",
+    "publication_date": "2026-01-01",
+    "date_precision": "year",
+    "page_count": 640,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780063497474-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL62257186M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-intelligent-investor-audiobook",
+    "book_slug": "the-intelligent-investor",
+    "book_series": null,
+    "title": "The Intelligent Investor",
+    "format": "audiobook",
+    "publisher": "harperaudio",
+    "isbn13": "9780694518012",
+    "isbn10": "0694518018",
+    "publication_date": "1997-01-01",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780694518012-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7759688M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "a-random-walk-down-wall-street-paperback",
+    "book_slug": "a-random-walk-down-wall-street",
+    "book_series": null,
+    "title": "A random walk down Wall Street",
+    "format": "paperback",
+    "publisher": "w-w-norton",
+    "isbn13": "9780393330335",
+    "isbn10": "0393330338",
+    "publication_date": "2007-01-01",
+    "date_precision": "year",
+    "page_count": 455,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780393330335-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL23091831M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-millionaire-next-door-hardcover",
+    "book_slug": "the-millionaire-next-door",
+    "book_series": null,
+    "title": "The millionaire next door",
+    "format": "hardcover",
+    "publisher": "longstreet-press",
+    "isbn13": "9781563523304",
+    "isbn10": "1563523302",
+    "publication_date": "1996-01-01",
+    "date_precision": "year",
+    "page_count": 258,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781563523304-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL1018905M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-millionaire-next-door-audiobook",
+    "book_slug": "the-millionaire-next-door",
+    "book_series": null,
+    "title": "The Millionaire Next Door",
+    "format": "audiobook",
+    "publisher": "simon-schuster-audio",
+    "isbn13": "9780743517812",
+    "isbn10": "0743517814",
+    "publication_date": "2000-09-01",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780743517812-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7952157M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "atomic-habits-hardcover",
+    "book_slug": "atomic-habits",
+    "book_series": null,
+    "title": "Atomic Habits",
+    "format": "hardcover",
+    "publisher": "avery-an-imprint-of-penguin-random-house-llc",
+    "isbn13": "9780735211292",
+    "isbn10": "0735211299",
+    "publication_date": "2018-01-01",
+    "date_precision": "year",
+    "page_count": 320,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780735211292-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL32336498M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "deep-work-paperback",
+    "book_slug": "deep-work",
+    "book_series": null,
+    "title": "Deep Work",
+    "format": "paperback",
+    "publisher": "little-brown-book-group-limited",
+    "isbn13": "9780349411910",
+    "isbn10": null,
+    "publication_date": "2016-01-01",
+    "date_precision": "year",
+    "page_count": 137,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780349411910-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL33544171M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "thinking-fast-and-slow-hardcover",
+    "book_slug": "thinking-fast-and-slow",
+    "book_series": null,
+    "title": "Thinking, fast and slow",
+    "format": "hardcover",
+    "publisher": "farrar-straus-and-giroux",
+    "isbn13": "9780374275631",
+    "isbn10": "0374275637",
+    "publication_date": "2011-01-01",
+    "date_precision": "year",
+    "page_count": 499,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780374275631-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL24896701M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-7-habits-of-highly-effective-people-paperback",
+    "book_slug": "the-7-habits-of-highly-effective-people",
+    "book_series": null,
+    "title": "The 7 Habits of Highly Effective People",
+    "format": "paperback",
+    "publisher": "free-press",
+    "isbn13": "9780743269513",
+    "isbn10": "0743272455",
+    "publication_date": "2004-01-01",
+    "date_precision": "year",
+    "page_count": 384,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780743269513-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL22144465M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-7-habits-of-highly-effective-people-audiobook",
+    "book_slug": "the-7-habits-of-highly-effective-people",
+    "book_series": null,
+    "title": "The 7 Habits of Highly Effective People [sound recording]",
+    "format": "audiobook",
+    "publisher": "franklincovey",
+    "isbn13": "9781929494750",
+    "isbn10": "1929494750",
+    "publication_date": "2004-01-01",
+    "date_precision": "year",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781929494750-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL24947485M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "spqr-paperback",
+    "book_slug": "spqr",
+    "book_series": null,
+    "title": "SPQR",
+    "format": "paperback",
+    "publisher": "liveright-publishing-corporation",
+    "isbn13": "9781631492228",
+    "isbn10": "1631492225",
+    "publication_date": "2016-09-06",
+    "date_precision": "day",
+    "page_count": 608,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781631492228-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL29257077M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "spqr-audiobook",
+    "book_slug": "spqr",
+    "book_series": null,
+    "title": "SPQR",
+    "format": "audiobook",
+    "publisher": "profile-audio",
+    "isbn13": "9781782839675",
+    "isbn10": null,
+    "publication_date": "2021-11-11",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781782839675-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL38241808M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "1776-paperback",
+    "book_slug": "1776",
+    "book_series": null,
+    "title": "1776",
+    "format": "paperback",
+    "publisher": "simon-schuster-paperbacks",
+    "isbn13": "9780743226721",
+    "isbn10": "0743226720",
+    "publication_date": "2006-01-01",
+    "date_precision": "year",
+    "page_count": 386,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780743226721-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL25544869M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "guns-germs-and-steel-paperback",
+    "book_slug": "guns-germs-and-steel",
+    "book_series": null,
+    "title": "Guns, Germs, and Steel",
+    "format": "paperback",
+    "publisher": "w-w-norton",
+    "isbn13": "9780393317558",
+    "isbn10": "0393317552",
+    "publication_date": "1999-01-01",
+    "date_precision": "year",
+    "page_count": 480,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780393317558-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL24732786M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "guns-germs-and-steel-audiobook",
+    "book_slug": "guns-germs-and-steel",
+    "book_series": null,
+    "title": "Guns, Germs & Steel",
+    "format": "audiobook",
+    "publisher": "books-on-tape",
+    "isbn13": "9780736646291",
+    "isbn10": "0736646299",
+    "publication_date": "1999-07-13",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780736646291-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL7893305M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "sapiens-hardcover",
+    "book_slug": "sapiens",
+    "book_series": null,
+    "title": "Sapiens : A Graphic History, Volume Two",
+    "format": "hardcover",
+    "publisher": "harper",
+    "isbn13": "9780063212220",
+    "isbn10": "0063212226",
+    "publication_date": "2021-10-26",
+    "date_precision": "day",
+    "page_count": 256,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780063212220-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL32849073M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "steve-jobs-paperback",
+    "book_slug": "steve-jobs",
+    "book_series": null,
+    "title": "Steve Jobs",
+    "format": "paperback",
+    "publisher": "simon-schuster",
+    "isbn13": "9781501127625",
+    "isbn10": "1501127624",
+    "publication_date": "2015-01-01",
+    "date_precision": "year",
+    "page_count": 631,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781501127625-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL27193250M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "benjamin-franklin-an-american-life-paperback",
+    "book_slug": "benjamin-franklin-an-american-life",
+    "book_series": null,
+    "title": "Benjamin Franklin",
+    "format": "paperback",
+    "publisher": "simon-schuster-limited",
+    "isbn13": "9780743260848",
+    "isbn10": null,
+    "publication_date": "2003-01-01",
+    "date_precision": "year",
+    "page_count": 608,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780743260848-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL33358302M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "the-wright-brothers-hardcover",
+    "book_slug": "the-wright-brothers",
+    "book_series": null,
+    "title": "The Wright Brothers",
+    "format": "hardcover",
+    "publisher": "simon-and-schuster",
+    "isbn13": "9781476728742",
+    "isbn10": "1476728747",
+    "publication_date": "2015-01-01",
+    "date_precision": "year",
+    "page_count": 368,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781476728742-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL25647222M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "team-of-rivals-hardcover",
+    "book_slug": "team-of-rivals",
+    "book_series": null,
+    "title": "Team of Rivals",
+    "format": "hardcover",
+    "publisher": "simon-schuster",
+    "isbn13": "9780684824901",
+    "isbn10": "0684824906",
+    "publication_date": "2005-01-01",
+    "date_precision": "year",
+    "page_count": 916,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780684824901-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL23274246M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "team-of-rivals-audiobook",
+    "book_slug": "team-of-rivals",
+    "book_series": null,
+    "title": "Team of Rivals",
+    "format": "audiobook",
+    "publisher": "recorded-books",
+    "isbn13": "9781449895198",
+    "isbn10": "1449895190",
+    "publication_date": "2011-03-28",
+    "date_precision": "day",
+    "page_count": null,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9781449895198-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL27923179M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "unbroken-hardcover",
+    "book_slug": "unbroken",
+    "book_series": null,
+    "title": "Unbroken",
+    "format": "hardcover",
+    "publisher": "delacorte-press",
+    "isbn13": "9780385742511",
+    "isbn10": "0385742517",
+    "publication_date": "2014-01-01",
+    "date_precision": "year",
+    "page_count": 307,
+    "audio_seconds": null,
+    "language": "en",
+    "cover_url": "https://covers.openlibrary.org/b/isbn/9780385742511-L.jpg",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/books/OL26419959M",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  }
+]

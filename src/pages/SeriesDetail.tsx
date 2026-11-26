@@ -4,6 +4,7 @@ import { useAsync, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useProgress } from '@/hooks/useProgress'
 import * as db from '@/lib/db'
+import * as booksApi from '@/lib/books'
 import { ensureIssues, addSeriesToJourney, createJourneyFromSeries } from '@/lib/importOrder'
 import { Cover, Button, Tag, Empty, ErrorBox, Sheet, useToast, Unknown, IconButton } from '@/components/ui'
 import { IssueList } from '@/components/IssueList'
@@ -26,15 +27,25 @@ export default function SeriesDetail() {
   const series = useAsync(() => db.getSeriesBySlug(slug), [slug])
   const sid = series.data?.id as string | undefined
 
+  // A book series holds volumes, not issues. Metron is a comics provider and
+  // has nothing for "The Thrawn Trilogy", so asking it would spend a request
+  // from a 20/minute quota to be told no.
+  const isBookSeries = series.data?.media === 'book' || series.data?.media === 'audiobook'
+
   const issues = useAsync(async () => {
-    if (!sid) return []
+    if (!sid || isBookSeries) return []
     const first = await db.getSeriesIssues(sid)
     if (first.length > 0) return first
     // Nothing cached: pull this series from Metron on demand rather than
     // pre-harvesting a catalog of 18,149 series most people never open.
     const ok = await ensureIssues(sid)
     return ok ? await db.getSeriesIssues(sid) : []
-  }, [sid])
+  }, [sid, isBookSeries])
+
+  const volumes = useAsync(
+    async () => (sid && isBookSeries ? booksApi.getSeriesVolumes(sid) : []),
+    [sid, isBookSeries],
+  )
   const credits = useAsync(async () => (sid ? db.getSeriesCredits(sid) : []), [sid])
   const chars = useAsync(async () => (sid ? db.getSeriesCharacters(sid) : []), [sid])
   const editions = useAsync(async () => (sid ? db.getSeriesEditions(sid) : []), [sid])
@@ -81,6 +92,13 @@ export default function SeriesDetail() {
   async function addToPlaylist(playlistId: string) {
     if (!sid) return
     try {
+      if (isBookSeries) {
+        const vols = volumes.data ?? await booksApi.getSeriesVolumes(sid)
+        for (const v of vols) await booksApi.addBookToPlaylist(playlistId, v.id)
+        setAddOpen(false)
+        toast.push(`Added ${vols.length} book${vols.length === 1 ? '' : 's'}`)
+        return
+      }
       const n = await db.addSeriesToPlaylist(playlistId, sid)
       setAddOpen(false)
       toast.push(`Added ${n} issue${n === 1 ? '' : 's'}`)
@@ -165,7 +183,11 @@ export default function SeriesDetail() {
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {s.continuity_name ? <Tag>{s.continuity_name}</Tag> : null}
-                <Tag>{s.issue_count != null ? `${s.issue_count} issues` : 'Issues unknown'}</Tag>
+                <Tag>
+                  {isBookSeries
+                    ? (volumes.data?.length ? `${volumes.data.length} books` : 'Books unknown')
+                    : s.issue_count != null ? `${s.issue_count} issues` : 'Issues unknown'}
+                </Tag>
                 <Tag>{statusLabel[(s.status ?? 'unknown') as SeriesStatus]}</Tag>
               </div>
             </div>
@@ -198,7 +220,7 @@ export default function SeriesDetail() {
       {/* -------------------------------- tabs ----------------------------- */}
       <div className="mt-6 border-b border-line px-4 md:px-6 lg:px-8">
         <div className="flex gap-6">
-          {([['overview', 'Overview'], ['issues', 'Issues'], ['related', 'Details']] as const).map(
+          {([['overview', 'Overview'], ['issues', isBookSeries ? 'Books' : 'Issues'], ['related', 'Details']] as const).map(
             ([id, label]) => (
               <button
                 key={id} type="button" onClick={() => setTab(id)}
@@ -251,7 +273,28 @@ export default function SeriesDetail() {
             ) : null}
           </div>
         ) : tab === 'issues' ? (
-          issues.loading ? (
+          isBookSeries ? (
+            volumes.loading ? (
+              <div className="skeleton h-40 rounded-xl" />
+            ) : volumes.data?.length ? (
+              <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+                {volumes.data.map((v) => (
+                  <Link key={v.id} to={`/book/${v.slug}`} className="focusable block">
+                    <Cover src={v.cover_url} title={v.title} slug={v.slug} />
+                    <p className="mt-1.5 line-clamp-2 text-[12.5px] font-semibold leading-tight">{v.title}</p>
+                    {v.series_position ? (
+                      <p className="text-[11px] text-ink-3">Book {v.series_position}</p>
+                    ) : null}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <Empty
+                title="No books loaded"
+                body="No book records exist for this series yet."
+              />
+            )
+          ) : issues.loading ? (
             <div className="flex flex-col gap-2">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="skeleton h-14 rounded-xl" />

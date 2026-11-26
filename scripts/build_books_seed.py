@@ -149,8 +149,15 @@ def slugify(s: str) -> str:
 
 
 def initials_form(name: str) -> str:
-    """"j r r tolkien" and "jrr tolkien" compare equal."""
-    return re.sub(r"\b([a-z]) (?=[a-z]\b)", r"\1", fold(name))
+    """Compare authors on the words that identify them.
+
+    "J. R. R. Tolkien" and "JRR Tolkien" must match, and so must
+    "Viktor E. Frankl" and "Viktor Frankl" -- a middle initial present on one
+    side and absent on the other is not a different person.
+    """
+    f = re.sub(r"\b([a-z]) (?=[a-z]\b)", r"\1", fold(name))
+    words = [w for w in f.split() if len(w) > 1]
+    return " ".join(words) if words else f
 
 
 MONTHS = {m: i + 1 for i, m in enumerate(
@@ -189,6 +196,18 @@ def parse_ol_date(raw: str | None) -> tuple[str | None, str]:
     return None, "unknown"
 
 
+def english_group(isbn13: str) -> bool:
+    """978-0 and 978-1 are the English-language ISBN registration group.
+
+    This is a property of the number itself, not a guess: 978-605 is Turkey,
+    978-3 Germany, 978-84 Spain. Requiring the English group is what stopped
+    the first runs picking a Turkish printing of Neuromancer and a German
+    schools edition of The Hobbit -- both of which Open Library records as
+    English, and both of whose covers are not the cover a reader expects.
+    """
+    return isbn13.startswith(("9780", "9781"))
+
+
 def isbn13_ok(raw: str | None) -> str | None:
     """13 digits with a valid check digit, or None."""
     if not raw:
@@ -210,13 +229,56 @@ PRINT_FORMATS = (
 )
 AUDIO_HINTS = ("audio", "cd", "cassette", "mp3")
 
+# MARC country codes for English-language markets. Used only as a fallback when
+# an edition records no language at all, and never to claim a language.
+ANGLOPHONE = {
+    "nyu", "cau", "mau", "nju", "ilu", "txu", "pau", "mnu", "ohu", "miu",
+    "wau", "ctu", "inu", "vau", "cou", "gau", "flu", "nbu", "scu", "oru",
+    "mdu", "dcu", "tnu", "ksu", "mou", "azu", "nvu", "utu", "wiu", "iau",
+    "nhu", "riu", "vtu", "meu", "aku", "hiu", "deu", "ncu", "alu", "aru",
+    "lau", "oku", "wvu", "idu", "mtu", "ndu", "sdu", "wyu", "nmu", "msu",
+    "kyu", "xxu", "enk", "stk", "wlk", "nik", "xxk", "ie", "onc", "bcc",
+    "quc", "aac", "mac", "at", "nsw", "vra", "qea", "sa", "wea", "tma",
+}
+
+
+
+SEGMENT_SPLIT = re.compile(r"\s*(?::|;|\u2014|\u2013|\s-\s|\s/\s)\s*")
+
+
+def title_run_matches(ol_title: str, want: str) -> str | None:
+    """Does the target title name this Open Library title, or part of it?
+
+    Open Library titles carry franchise prefixes and subtitles in whatever
+    order a contributor typed them: "Star Wars - Thrawn", "Mistborn: The Final
+    Empire", "Marvel Comics: The Untold Story". So the title is split on its
+    separators and the target has to equal a contiguous RUN of those segments.
+
+    A plain substring test is what went wrong on the first attempt with this:
+    "Thrawn" is a substring of "Star Wars - Thrawn Trilogy - Heir to the
+    Empire", so the 2017 canon novel resolved to a 1991 Legends book and
+    carried its ISBN. Requiring a whole run rules that out, because no run of
+    those segments is "thrawn", while "Star Wars - Thrawn - Alliances" still
+    matches "Thrawn: Alliances" through the run ["thrawn", "alliances"].
+    """
+    segs = [fold(x) for x in SEGMENT_SPLIT.split(ol_title or "") if fold(x)]
+    for i in range(len(segs)):
+        for j in range(i + 1, len(segs) + 1):
+            if " ".join(segs[i:j]) == want:
+                # "trailing" means the target is where the title ends, which is
+                # how a volume's own title sits: "Star Wars - Aftermath". An
+                # interior match is a volume of a set named after it -- "Star
+                # Wars - Aftermath - Life Debt" is the second book, not the
+                # first, and matched the target for the first.
+                return "trailing" if j == len(segs) else "interior"
+    return None
 
 def find_work(target: dict, use_cache: bool) -> dict | None:
     """The Open Library work whose title and author match the target."""
     q = urllib.parse.urlencode({
         "title": target["title"],
         "author": target["author"],
-        "fields": "key,title,subtitle,author_name,author_key,first_publish_year,language",
+        "fields": "key,title,subtitle,author_name,author_key,first_publish_year,language,edition_count",
         "limit": "12",
     })
     res = get_json(f"{OL}/search.json?{q}", use_cache)
@@ -228,15 +290,31 @@ def find_work(target: dict, use_cache: bool) -> dict | None:
     for doc in res["docs"]:
         got_t = fold(doc.get("title", ""))
         authors = [initials_form(a) for a in (doc.get("author_name") or [])]
-        if not any(want_a == a or want_a in a or a in want_a for a in authors):
+
+        def same_person(a: str) -> bool:
+            if want_a == a or want_a in a or a in want_a:
+                return True
+            # "Viktor E. Frankl" vs "Viktor Emil Frankl": a middle name present
+            # on one side only is still the same author, so first and last name
+            # agreeing is enough.
+            x, y = want_a.split(), a.split()
+            return bool(x and y and x[0] == y[0] and x[-1] == y[-1])
+
+        if not any(same_person(a) for a in authors):
             continue
         # The target title must be the work's title or a leading part of it:
         # Open Library prefixes franchise titles ("Star Wars - Thrawn").
         exact = got_t == want_t
-        contained = want_t in got_t
-        if not (exact or contained):
+        where = "trailing" if exact else title_run_matches(doc.get("title", ""), want_t)
+        if not where:
             continue
         score = (2 if exact else 0) + (1 if doc.get("first_publish_year") else 0)
+        score += 12 if where == "trailing" else 0
+        # Open Library holds duplicate work records for the same book, and the
+        # thin one often sorts first: Tarkin and Ahsoka both resolved to a work
+        # with a single coverless edition while the real printings sat under
+        # another key. Edition count is the signal that tells them apart.
+        score += min(doc.get("edition_count") or 0, 40) / 4.0
         # shorter titles are closer to the plain work
         score -= len(got_t) / 500.0
         if best is None or score > best[0]:
@@ -244,17 +322,28 @@ def find_work(target: dict, use_cache: bool) -> dict | None:
     return best[1] if best else None
 
 
-def pick_editions(work_key: str, target: dict, use_cache: bool) -> tuple[dict | None, dict | None]:
-    """(print edition, audio edition) for a work, best English candidates first."""
+def pick_editions(
+    work_key: str, target: dict, use_cache: bool,
+) -> tuple[dict | None, dict | None, list[dict]]:
+    """(print edition, audio edition, every edition) for a work."""
     res = get_json(f"{OL}{work_key}/editions.json?limit=500", use_cache)
     entries = (res or {}).get("entries") or []
     want_t = fold(target["title"])
 
     def english(e: dict) -> bool:
-        langs = [l.get("key", "") for l in (e.get("languages") or [])]
-        if langs:
-            return "/languages/eng" in langs
-        return False  # no language recorded: not good enough to claim English
+        """Open Library says this edition is in English."""
+        return "/languages/eng" in [l.get("key", "") for l in (e.get("languages") or [])]
+
+    def anglophone(e: dict) -> bool:
+        """Published in an English-language market, per MARC country code.
+
+        Many edition records carry no `languages` at all. Excluding those
+        outright cost eight good books in the first run (Tarkin, Ahsoka, Maus,
+        Persepolis among them), so a recorded country stands in -- and the
+        edition's `language` field is then left null rather than claiming "en"
+        on a country code alone.
+        """
+        return (e.get("publish_country") or "").strip() in ANGLOPHONE
 
     def is_audio(e: dict) -> bool:
         fmt = (e.get("physical_format") or "").lower()
@@ -265,13 +354,21 @@ def pick_editions(work_key: str, target: dict, use_cache: bool) -> tuple[dict | 
         isbn = next((i for i in (e.get("isbn_13") or []) if isbn13_ok(i)), None)
         if not isbn or not e.get("covers"):
             return -1
+        if not english_group(isbn):
+            return -1
         fmt = (e.get("physical_format") or "").lower()
         if audio != is_audio(e):
             return -1
         if not audio and fmt and fmt not in PRINT_FORMATS:
             return -1
+        if not english(e) and not anglophone(e):
+            return -1
         s = 0.0
         s += 40 if english(e) else 0
+        # A country code breaks the tie between two editions Open Library both
+        # calls English: without it the first run picked a German schools
+        # edition of The Hobbit and a Turkish printing of Neuromancer.
+        s += 15 if anglophone(e) else 0
         s += 12 if e.get("publishers") else 0
         s += 10 if e.get("number_of_pages") else 0
         s += 8 if e.get("publish_date") else 0
@@ -284,15 +381,25 @@ def pick_editions(work_key: str, target: dict, use_cache: bool) -> tuple[dict | 
             ((score(e, audio), e) for e in entries),
             key=lambda p: p[0], reverse=True,
         )
-        return ranked[0][1] if ranked and ranked[0][0] > 0 and english(ranked[0][1]) else None
+        return ranked[0][1] if ranked and ranked[0][0] > 0 else None
 
-    return best(False), best(True)
+    return best(False), best(True), entries
 
 
-def verify_isbn(isbn13: str, edition_key: str, use_cache: bool) -> bool:
-    """openlibrary.org/isbn/<isbn>.json must resolve to this very edition."""
+def verify_isbn(isbn13: str, work_key: str, use_cache: bool) -> bool:
+    """openlibrary.org/isbn/<isbn>.json must resolve to an edition of this work.
+
+    Not to this exact edition record: Open Library holds duplicate edition
+    records that share an ISBN, and requiring the same key cost seven correct
+    books in the first run (Steve Jobs, A Game of Thrones, Shoe Dog among
+    them). Same *work* is the check that matters anyway -- it is what rules out
+    the failure we care about, an ISBN that belongs to somebody else's book and
+    renders their cover.
+    """
     doc = get_json(f"{OL}/isbn/{isbn13}.json", use_cache)
-    return bool(doc) and doc.get("key") == edition_key
+    if not doc:
+        return False
+    return any(w.get("key") == work_key for w in (doc.get("works") or []))
 
 
 # --------------------------------------------------------------------------- #
@@ -338,28 +445,38 @@ def main() -> int:
             dropped.append((slug, "no Open Library work matched title + author"))
             continue
         work_key = work["key"]
-        print_ed, audio_ed = pick_editions(work_key, t, use_cache)
+        print_ed, audio_ed, _all_editions = pick_editions(work_key, t, use_cache)
         if not print_ed:
-            dropped.append((slug, f"no English edition with ISBN-13 and cover ({work_key})"))
+            dropped.append((slug, f"no English-group ISBN-13 with a cover ({work_key})"))
             continue
 
-        isbn = next((i for i in (print_ed.get("isbn_13") or []) if isbn13_ok(i)), None)
+        isbn = next((i for i in (print_ed.get("isbn_13") or [])
+                     if isbn13_ok(i) and english_group(i)), None)
         ed_key = print_ed["key"]
-        if not verify_isbn(isbn, ed_key, use_cache):
-            dropped.append((slug, f"ISBN {isbn} does not resolve to {ed_key}"))
+        if not verify_isbn(isbn, work_key, use_cache):
+            dropped.append((slug, f"ISBN {isbn} does not resolve to an edition of {work_key}"))
             continue
         size = cover_bytes(isbn, use_cache)
         if size < 2000:
             dropped.append((slug, f"no cover image for ISBN {isbn} ({size} bytes)"))
             continue
 
-        author_name = (work.get("author_name") or [t["author"]])[0]
+        provider_author = (work.get("author_name") or [t["author"]])[0]
+        # Open Library stores some authors surname-first. Flipping on the comma
+        # is a mechanical rearrangement of the provider's own string, not a new
+        # fact, and the original is kept as the sort name.
+        if "," in provider_author and provider_author.count(",") == 1:
+            last, first = (x.strip() for x in provider_author.split(","))
+            author_name = f"{first} {last}".strip()
+            sort_name = provider_author
+        else:
+            author_name, sort_name = provider_author, None
         author_key = (work.get("author_key") or [None])[0]
         author_slug = slugify(author_name)
         creators.setdefault(author_slug, {
             "slug": author_slug,
             "name": author_name,
-            "sort_name": None,
+            "sort_name": sort_name,
             "sources": [{
                 "name": "Open Library",
                 "url": f"{OL}/authors/{author_key}" if author_key else f"{OL}{work_key}",
@@ -373,8 +490,24 @@ def main() -> int:
             genres.setdefault(g, {"slug": g, "name": GENRE_NAMES.get(g, g.replace("-", " ").title()),
                                   "is_fiction": g not in NONFICTION_GENRES})
 
-        fpy = work.get("first_publish_year")
-        first_published = f"{int(fpy):04d}-01-01" if fpy else None
+        # No work-level first-publication year is stored, on purpose.
+        #
+        # Open Library's `first_publish_year` is dragged by any one stray
+        # edition record, and measuring it against what these books actually
+        # are, it was wrong for at least 6 of 49 titles: The Return of the King
+        # 1950 (1955), Mistborn 2001 (2006), Zero to One 2001 (2014), Atomic
+        # Habits 2016 (2018), Team of Rivals 2003 (2005), Shoe Dog 2014 (2016).
+        # Corroborating it against the work's own editions does not help --
+        # the stray edition corroborates itself.
+        #
+        # So `first_published` is null and renders as "unknown", while each
+        # EDITION keeps the publication date on its own record, which is a
+        # fact about a printing we verified rather than a claim about the work.
+        # A missing field is fine here; a wrong year on a book card is not.
+        # The provider's figure is kept in the JSON, uncited and unused, so a
+        # future authoritative source can confirm or refute it.
+        first_published = None
+
         is_fiction = t.get("is_fiction")
         if is_fiction is None:
             is_fiction = not any(g in NONFICTION_GENRES for g in gs) if gs else None
@@ -396,7 +529,8 @@ def main() -> int:
         ]
         books.append({
             "slug": slug,
-            "title": work.get("title") or t["title"],
+            "title": t["title"],
+            "provider_title": work.get("title"),
             "subtitle": work.get("subtitle"),
             "media": t.get("media", "book"),
             "book_series": ser,
@@ -404,7 +538,8 @@ def main() -> int:
             "universe": t.get("universe"),
             "continuity": t.get("continuity"),
             "first_published": first_published,
-            "date_precision": "year" if first_published else "unknown",
+            "date_precision": "unknown",
+            "provider_first_publish_year": work.get("first_publish_year"),
             "description": t.get("description"),
             "is_fiction": is_fiction,
             "language": "en",
@@ -417,11 +552,12 @@ def main() -> int:
         for e, fmt in ((print_ed, None), (audio_ed, "audiobook")):
             if not e:
                 continue
-            e_isbn = next((i for i in (e.get("isbn_13") or []) if isbn13_ok(i)), None)
+            e_isbn = next((i for i in (e.get("isbn_13") or [])
+                           if isbn13_ok(i) and english_group(i)), None)
             if not e_isbn:
                 continue
             if fmt == "audiobook":
-                if not verify_isbn(e_isbn, e["key"], use_cache):
+                if not verify_isbn(e_isbn, work_key, use_cache):
                     report.append(f"  note {slug}: audio ISBN {e_isbn} did not resolve, skipped")
                     continue
                 if cover_bytes(e_isbn, use_cache) < 2000:
@@ -443,7 +579,7 @@ def main() -> int:
                 "slug": f"{slug}-{ed_format.replace('_', '-')}",
                 "book_slug": slug,
                 "book_series": ser,
-                "title": e.get("title") or (work.get("title") or t["title"]),
+                "title": e.get("title") or t["title"],
                 "format": ed_format,
                 "publisher": pub_slug,
                 "isbn13": e_isbn,
@@ -452,7 +588,8 @@ def main() -> int:
                 "date_precision": prec,
                 "page_count": e.get("number_of_pages") if fmt is None else None,
                 "audio_seconds": None,
-                "language": "en",
+                "language": "en" if "/languages/eng" in [
+                    l.get("key", "") for l in (e.get("languages") or [])] else None,
                 "cover_url": f"{COVERS}/{e_isbn}-L.jpg",
                 "sources": [{"name": "Open Library", "url": f"{OL}{e['key']}", "retrieved": RETRIEVED}],
                 "confidence": "verified",
@@ -461,6 +598,29 @@ def main() -> int:
                 f"  {slug:<42} {ed_format:<9} {e_isbn}  {pub_name or '(publisher unknown)'}"
                 f"  {e.get('publish_date') or '(no date)'}"
             )
+
+    # Safety net: an ISBN belongs to exactly one book. If two records claim the
+    # same number, one of them is wrong -- that is the failure mode this whole
+    # script exists to prevent -- so both are reported and the later one goes.
+    seen: dict[str, str] = {}
+    clash = []
+    kept_editions = []
+    for e in editions:
+        isbn = e.get("isbn13")
+        if isbn and isbn in seen and seen[isbn] != e["book_slug"]:
+            clash.append((e["slug"], isbn, seen[isbn]))
+            continue
+        if isbn:
+            seen[isbn] = e["book_slug"]
+        kept_editions.append(e)
+    editions = kept_editions
+    for slug, isbn, owner in clash:
+        dropped.append((slug, f"ISBN {isbn} is already claimed by {owner}"))
+    orphaned = {b["slug"] for b in books} - {e["book_slug"] for e in editions}
+    if orphaned:
+        books = [b for b in books if b["slug"] not in orphaned]
+        for slug in sorted(orphaned):
+            dropped.append((slug, "left with no edition after the ISBN clash check"))
 
     # A one-volume "series" is not a series; drop those and null the links.
     thin = {s for s, r in series_rows.items() if r["volumes"] < 2}

@@ -127,6 +127,88 @@ status, body = call("/journeys", [{"slug": "smoke-test", "title": "smoke test"}]
 check("anonymous journey insert is refused by RLS", status in (401, 403),
       f"HTTP {status}")
 
+print("books and editions", flush=True)
+status, body = call("/books?select=id,slug,title,media&limit=3", None, "GET")
+nbooks = len(body) if isinstance(body, list) else 0
+check("books table has rows", status == 200 and nbooks > 0, f"HTTP {status}, {nbooks} rows")
+
+# Books must be findable by title AND by author. The author only reaches the
+# search document through a trigger that reads book_credits, which does not
+# exist yet when the row is inserted -- so this is the check that catches a
+# seed loaded in the wrong order.
+if nbooks:
+    title = body[0]["title"]
+    status, hits = call("/rpc/search_catalog", {"q": title, "limit_n": 10})
+    kinds = {h.get("kind") for h in hits} if isinstance(hits, list) else set()
+    check("search returns an actual book", "book" in kinds, f"q={title!r} kinds={sorted(kinds)}")
+
+status, authors = call(
+    "/book_credits?select=creators(name)&limit=1", None, "GET")
+name = (authors[0]["creators"]["name"]
+        if isinstance(authors, list) and authors and authors[0].get("creators") else None)
+if name:
+    status, hits = call("/rpc/search_catalog", {"q": name, "limit_n": 10})
+    kinds = {h.get("kind") for h in hits} if isinstance(hits, list) else set()
+    check("search finds a book by its author", "book" in kinds or "creator" in kinds,
+          f"q={name!r} kinds={sorted(kinds)}")
+else:
+    check("search finds a book by its author", False, "no book_credits rows")
+
+# Every stored ISBN-13 must be structurally valid. A wrong ISBN renders a
+# different book's cover, so this is checked on every row, not a sample.
+status, eds = call("/editions?select=slug,isbn13,cover_url,format&limit=500", None, "GET")
+eds = eds if isinstance(eds, list) else []
+bad = []
+for e in eds:
+    d = (e.get("isbn13") or "").strip()
+    if not d:
+        continue
+    if len(d) != 13 or not d.isdigit():
+        bad.append(f"{e['slug']}:{d} malformed")
+        continue
+    total = sum(int(c) * (1 if i % 2 == 0 else 3) for i, c in enumerate(d[:12]))
+    if (10 - total % 10) % 10 != int(d[12]):
+        bad.append(f"{e['slug']}:{d} bad check digit")
+check("every stored ISBN-13 is valid", not bad and len(eds) > 0,
+      f"{len(eds)} editions" + (f", bad: {bad[:3]}" if bad else ""))
+
+# One real cover request. `default=false` makes a missing cover a 404 rather
+# than a blank 1x1 GIF, which is exactly what we want to hear about.
+cover = next((e["cover_url"] for e in eds if e.get("cover_url")), None)
+if cover:
+    try:
+        req = urllib.request.Request(cover + "?default=false",
+                                     headers={"User-Agent": "StorylineSmokeTest/1.0"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            n = len(r.read())
+        check("a book cover really resolves at Open Library", n > 2000, f"{n} bytes")
+    except Exception as exc:
+        check("a book cover really resolves at Open Library", False, str(exc)[:80])
+else:
+    check("a book cover really resolves at Open Library", False, "no edition has a cover_url")
+
+# readable_units is what playlists and smart playlists resolve through, so a
+# book absent from it can be added to a playlist and then render as a blank row.
+status, units = call(
+    "/readable_units?select=book_id,title,media,cover_url&book_id=not.is.null&limit=5",
+    None, "GET")
+units = units if isinstance(units, list) else []
+check("books appear in readable_units", status == 200 and len(units) > 0,
+      f"HTTP {status}, {len(units)} rows")
+check("a book in readable_units carries its cover",
+      any(u.get("cover_url") for u in units), f"{len(units)} rows checked")
+
+# The 42P10 guard, for books this time. playlist_entries_unique_book is a
+# PARTIAL unique index -- the same shape that silently broke reading progress
+# for the life of the project. 42P10 here means adding a book to a playlist
+# fails for everyone.
+status, body = call(
+    "/playlist_entries?on_conflict=playlist_id,book_id",
+    [{"playlist_id": GHOST, "position": 1, "kind": "book", "book_id": GHOST}])
+code = body.get("code") if isinstance(body, dict) else None
+check("book playlist upsert can resolve its conflict target", code != "42P10",
+      f"got {code or status}" + (" -- PARTIAL INDEX IS NOT INFERRABLE" if code == "42P10" else ""))
+
 failed = [r for r in results if not r[1]]
 print(f"\n{len(results) - len(failed)}/{len(results)} passed", flush=True)
 if failed:

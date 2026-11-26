@@ -216,7 +216,7 @@ export default function PlaylistDetail() {
                               <CheckIcon className="h-3 w-3" strokeWidth={3} />
                             </button>
                             <Link
-                              to={r.r_issue_id ? `/issue/${r.r_issue_id}` : '#'}
+                              to={r.r_issue_id ? `/issue/${r.r_issue_id}` : r.r_book_id ? `/book/${r.r_book_id}` : '#'}
                               className="focusable min-w-0 flex-1 truncate text-[13.5px] text-ink-2 hover:text-ink"
                             >
                               {r.r_number ? `#${r.r_number}` : ''} {r.r_title ?? ''}

@@ -42,6 +42,19 @@ Last updated: 2026-11-26
   publisher, volume year, issue count and run status.
 - `scripts/harvest_metron.py` — resumable, self-pacing harvester.
 - `scripts/load_catalog.py` — bulk loader using the service_role key.
+- **49 books and 70 editions from Open Library**, across Star Wars canon and
+  Legends novels, a Marvel history, a graphic novel, fantasy, science fiction,
+  business, finance, personal development, psychology, history and biography.
+  21 of the editions are audiobooks. Every one of the 70 ISBN-13s was verified
+  over HTTP before it was stored: it resolves at
+  `openlibrary.org/isbn/<isbn>.json` to an edition of the same work, and
+  `covers.openlibrary.org` returns a real image for it. Nine curated targets
+  failed a check and were dropped rather than guessed at.
+- `scripts/build_books_seed.py` — builds and verifies the seed from Open
+  Library; `scripts/emit_books_migration.py` turns it into a migration;
+  `scripts/load_books.py` loads it. The editorial input (which titles, which
+  genres, a spoiler-free premise) is `data/catalog/research/books_targets.json`
+  and carries no facts; every fact comes from the provider at build time.
 
 ### Application
 - App shell: four destinations, bottom bar with `env(safe-area-inset-bottom)`,
@@ -77,6 +90,15 @@ Last updated: 2026-11-26
   or progress. The owner-protected association requires the folder journeys
   migration on Supabase. Local development also has a sign-in-free sample
   Library with browser-local folders and journey links.
+- Books are a first-class reading unit, not a second tab: they appear in
+  global search under Books, on Home as "Books and graphic novels", and have a
+  detail page at `/book/:slug` with every edition, its publisher, date, page
+  count and ISBN. A book can be added to a playlist and marked read, and
+  because `reading_progress` is keyed on the book rather than an edition, one
+  reading position covers the hardcover and the audiobook alike.
+- A multi-volume book series is a `series` row with `media = 'book'`: its page
+  lists volumes instead of issues and never calls Metron, which has nothing for
+  prose and a 20 request/minute budget worth protecting.
 - **iPad layout verified at 834×1112**: sidebar replaces the tab bar, filters
   become a permanent left rail, grid reflows to 5 columns.
 - PWA manifest, iOS standalone meta, SPA fallback, security headers.
@@ -92,7 +114,9 @@ Last updated: 2026-11-26
 | 2 | **Catalog depth is uneven, by design.** 15,516 of 18,149 series (85.5%) have cover art, but issue lists still arrive on demand — a series nobody has opened shows art and no issues until it is visited. The 2,633 without art either have no issue numbered "1" (a #0, an "Alpha", a one-shot) or their Metron name+year did not map to a catalog slug. | Medium | Claude Code |
 | 3 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
 | 4 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. The "Beginner friendly" and "Self-contained" filter chips therefore return zero results. | Medium | Product decision |
-| 5 | No characters, creators, genres or themes loaded, so those facets are empty and character/creator pages have no data. | Medium | Claude Code |
+| 5 | No characters, creators, genres or themes loaded, so those facets are empty and character/creator pages have no data. Partly addressed: the books seed loaded 35 authors and 14 genres, but they attach to books only, so the Explore facets — which are derived from `series_facets` — are still empty for comics. | Medium | Claude Code |
+| 10 | **Books carry no first-publication year, deliberately.** Open Library's work-level `first_publish_year` was wrong for at least 6 of 49 titles when checked against what the books are (The Return of the King 1950, Mistborn 2001, Zero to One 2001, Atomic Habits 2016, Team of Rivals 2003, Shoe Dog 2014); one stray edition record drags the whole work. Corroborating it against the work's own editions does not help, because the stray edition corroborates itself. So `books.first_published` is null and renders as unknown, while each edition keeps the date on its own record. Fixing this needs a second source, not more inference. | Medium | Claude Code |
+| 11 | Book publishers come from Open Library verbatim, so near-duplicates exist: "Del Rey", "Del Ray" (their typo) and "Del Rey, an imprint of Random House" are three rows. They are invisible in Explore, whose publisher facet is derived from `series_facets` and so only sees comic publishers, but they do show on a book page. Normalising them means a mapping table, not a guess. | Low | Claude Code |
 | 6 | Most screens still have no visual verification — only Home, Explore, Journeys and a journey detail have been looked at in a browser. | Medium | Codex |
 | 7 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
 | 8 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
