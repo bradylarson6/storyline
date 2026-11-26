@@ -59,6 +59,10 @@ Last updated: 2026-11-26
   and trigram matching, with per-row candidate review. No AI.
 - Journey detail preserves the full cover. Journey cards on Home and Journeys
   use a tighter, subject-biased crop. Issue pages link to the reading-order builder.
+- Journeys has search and a personal view that groups created and saved orders.
+  The featured Home journey has separate artwork and text panels.
+- Doctor Doom and the Masters of Evil has source-backed display notes while the
+  catalog fields are pending ingestion. Its continuity is still unverified.
 - Library folders can contain subfolders and ordered playlists at any depth.
   Importing from a folder saves into that folder. Playlist display groups only
   consecutive runs of the same series so crossover order stays visible.

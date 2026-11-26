@@ -173,28 +173,29 @@ export default function Home() {
         <section className="px-4 pt-4 md:px-6 lg:px-8">
           <Link
             to={`/journeys/${featuredJourney.slug}`}
-            className="focusable group relative block overflow-hidden rounded-2xl"
+            className={`focusable group grid overflow-hidden rounded-xl border border-line bg-elev ${featuredJourney.cover_url ? 'sm:grid-cols-[minmax(0,1fr)_42%]' : ''}`}
           >
-            <div className="relative aspect-[16/10] w-full sm:aspect-[21/9] lg:aspect-[24/9]">
-              <Cover
-                src={featuredJourney.cover_url} title={featuredJourney.title}
-                slug={featuredJourney.slug} shape="wide" eager
-                className="journey-artwork journey-home-cover !absolute !inset-0 !h-full !w-full !rounded-none"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-black via-black/65 to-transparent" />
-            </div>
-            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
-              <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/55">
-                Start here
-              </p>
-              <h2 className="mt-1.5 max-w-xl text-[21px] font-extrabold leading-tight tracking-tight text-white sm:text-[28px]">
+            {featuredJourney.cover_url ? (
+              <div className="relative order-first min-h-40 overflow-hidden sm:order-last sm:min-h-60">
+                <Cover
+                  src={featuredJourney.cover_url} title={featuredJourney.title} slug={featuredJourney.slug} shape="wide" eager
+                  className="journey-card-crop !absolute !inset-0 !h-full !w-full !rounded-none"
+                />
+              </div>
+            ) : null}
+            <div className="flex min-w-0 flex-col justify-center p-4 sm:p-6 lg:p-8">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-accent">Featured journey</p>
+              <h2 className="mt-2 text-xl font-bold leading-tight text-ink sm:text-[clamp(1.5rem,3vw,2.5rem)]">
                 {featuredJourney.title}
               </h2>
               {featuredJourney.description ? (
-                <p className="mt-1.5 line-clamp-2 max-w-lg text-[13px] leading-relaxed text-white/70">
+                <p className="mt-2 line-clamp-2 max-w-md text-sm leading-relaxed text-ink-2 sm:line-clamp-3">
                   {featuredJourney.description}
                 </p>
               ) : null}
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-ink group-hover:text-accent">
+                View reading order <ChevronIcon className="h-4 w-4" />
+              </span>
             </div>
           </Link>
         </section>
