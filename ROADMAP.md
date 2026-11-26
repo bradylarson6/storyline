@@ -70,7 +70,7 @@ Last updated: 2026-11-25
 |---|---|---|---|
 | 1 | **Auth redirect URL is wrong.** Supabase's Site URL is `http://localhost:3000`, where nothing runs — the app is on `:5173` locally and at `storyline-reading.netlify.app`. Confirmation and magic-link emails therefore land on a dead page; the account is confirmed server-side, so it looks broken while having worked. Fix in Supabase → Authentication → URL Configuration: Site URL `https://storyline-reading.netlify.app`, redirect URLs `http://localhost:5173/**` and `https://storyline-reading.netlify.app/**`. | **High** | Brady |
 | 2 | **A rebuild from the repo has never been rehearsed.** `supabase/migrations/20261124000000_baseline_schema.sql` now holds the whole schema (65 tables, 18 enums, 66 policies, 30 functions, 2 views, 13 triggers, 41 indexes), exported from the live database, and the two later migrations are idempotent so they replay cleanly on top. But it has not been run against an empty database — that needs a Supabase branch or a local stack, neither of which has been set up. Column comments and non-default collations are not captured. | Medium | Claude Code |
-| 3 | **Catalog depth is shallow by design and uneven in practice.** Issues and covers arrive on demand per series, so a series nobody has opened still has an empty issue list until it is visited. | Medium | Claude Code |
+| 3 | **Catalog depth is uneven, by design.** 15,516 of 18,149 series (85.5%) have cover art, but issue lists still arrive on demand — a series nobody has opened shows art and no issues until it is visited. The 2,633 without art either have no issue numbered "1" (a #0, an "Alpha", a one-shot) or their Metron name+year did not map to a catalog slug. | Medium | Claude Code |
 | 4 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
 | 5 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. The "Beginner friendly" and "Self-contained" filter chips therefore return zero results. | Medium | Product decision |
 | 6 | Eight of the ten curated journeys are still unwritten. | Medium | Claude Code |
@@ -81,6 +81,23 @@ Last updated: 2026-11-25
 | 11 | A session token for the one account was pasted into a chat transcript during verification on 2026-11-25. The access token expires an hour after issue, but the refresh token should be revoked (Supabase → Authentication → Users → sign out) or the password changed. | Medium | Brady |
 
 ### Fixed
+- ~~Almost no cover art: 151 of 18,149 series~~ — now **15,516 (85.5%)**.
+  Rendering was never broken; there was simply nothing to render, because a
+  series' cover was only derived from its cached issues and issues arrive on
+  demand. Metron has no series-level image, but `/issue/?number=1` returns
+  every series' first issue in one sweep: 174 requests rather than 18,149.
+  Loaded as series-scoped `covers` rows, which `series_facets` already prefers.
+  Verified on the live site: Explore renders 43 covers, 22 loaded above the
+  fold, none broken.
+- ~~Journeys had no cover art~~ — `journey_display` resolves one from the first
+  entry's cover, the pattern `series_facets` already uses. `security_invoker`,
+  because it reads the user-owned `journeys` table.
+- ~~A 174-page harvest lost all its work to one dropped connection~~ — it died
+  at page 86 and restarted from page 1 on a retry. Now resumes from the row
+  count on disk, with transport retries backing off to 120s.
+- ~~Sign-up claimed success for an already-registered email~~ and sent the user
+  looking for mail Supabase never sends; it reports the collision and switches
+  to sign in.
 - ~~The database could not be rebuilt from the repo~~ — the repo held two
   migrations and not one `create table`; every table, enum, index, constraint,
   trigger, policy and function existed only in the live project, so nothing
