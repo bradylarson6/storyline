@@ -97,6 +97,9 @@ Last updated: 2026-11-26
 | 7 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
 | 8 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
 | 9 | A session token for the one account was pasted into a chat transcript during verification on 2026-11-25. The access token expires an hour after issue, but the refresh token should be revoked (Supabase → Authentication → Users → sign out) or the password changed. | Medium | Brady |
+| 10 | **`/issue/?arc_id=` silently does not filter.** Metron's issue list ignores query parameters it does not implement and answers 200 with the entire 188,909-issue catalog, so the filter looks like it worked. The real route is `/arc/{id}/issue_list/`. `fetch-arc-issues` uses it; anything else reaching for an arc filter should too. | Low | Claude Code |
+| 11 | **The `creator` and `playlist` search branches rank on trigram similarity alone** (x2.6 / x2.5), while series and issues rank on full-text (x4.0). Story arcs had the same flaw and an exact arc-name match lost to every title merely containing the phrase; `20261126200000_story_arc_search_rank.sql` fixed arcs only. Creators will hit this the moment that table is loaded. | Medium | Claude Code |
+| 12 | **Arc issue membership is bounded by catalog depth.** `fetch-arc-issues` links only issues already ingested, matched by Metron issue id, because inserting an arc's missing issues would leave a series holding one issue of forty and `fetch-series-issues` treats "has any issues" as "fully cached". Vader Down links 6 of 6; a crossover touching unharvested series will link fewer, and the response reports the gap. | Medium | Claude Code |
 
 - ~~Only two of the ten curated journeys were written~~ — all ten exist now.
   The eight new ones are single runs read in issue order, so the sequence
