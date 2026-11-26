@@ -1,0 +1,37 @@
+-- Give the two newest objects the same grants every other object already has.
+--
+-- Found by checksumming a from-scratch rebuild against the live project: the
+-- files produced 1,413 table grants where live has 1,449. The missing 36 are
+-- all on two objects, and they are missing for the same reason.
+--
+-- On Supabase, ALTER DEFAULT PRIVILEGES in the `public` schema grants ALL on
+-- every new table to anon, authenticated and service_role automatically. So
+-- anything created through the connector silently picks up the full set, and
+-- the baseline export -- which read the live catalog -- recorded all 7
+-- privileges for all 3 roles on all 67 of its objects. A migration file gets
+-- no such help: it grants exactly what it says and nothing more.
+--
+--   folder_journeys   granted only `select, insert, delete` to authenticated,
+--                     and nothing at all to anon or service_role (18 missing).
+--                     service_role is the gap that bites: it bypasses RLS and
+--                     is what Edge Functions and scripts authenticate as, so
+--                     a rebuilt database would refuse server-side reads of
+--                     this table that succeed on live.
+--
+--   journey_display   granted only `select` to the three roles (18 missing).
+--                     Harmless in practice on a view, but it is still a
+--                     difference between the files and the database.
+--
+-- Granting ALL to anon here is not a loosening: it is what `folders`,
+-- `playlists`, `reading_progress` and every other user-owned table in this
+-- schema already grant, on live and in the baseline alike. RLS is the security
+-- boundary (AGENTS.md invariant 7), and both objects have it enabled with
+-- policies scoped to `authenticated` -- anon matches no policy and so reads
+-- and writes nothing. What the grant changes is the failure mode: a caller
+-- with no rows gets an empty result, as everywhere else, instead of
+-- "permission denied for table folder_journeys".
+--
+-- Grants are idempotent, so this is a no-op against the live project and only
+-- has an effect on a database built from these files.
+grant all on public.folder_journeys to anon, authenticated, service_role;
+grant all on public.journey_display to anon, authenticated, service_role;
