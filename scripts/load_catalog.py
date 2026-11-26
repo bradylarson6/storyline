@@ -473,10 +473,15 @@ def load_journeys():
               + (f", {len(skipped)} issues not in catalog ({', '.join(skipped[:5])}"
                  + ("..." if len(skipped) > 5 else "") + ")" if skipped else ""), flush=True)
 
-        for pre in j.get("prerequisites", []):
-            req("POST", "/journey_prerequisites", [{
-                "journey_id": jid, "kind": pre.get("kind", "note"), "label": pre["label"],
-            }], prefer="resolution=ignore-duplicates,return=minimal")
+        # on_conflict must name the constraint: PostgREST resolves duplicates
+        # against the primary key unless told otherwise, so a plain insert here
+        # raised 23505 on journey_prereq_unique and aborted the whole load after
+        # the first journey.
+        pres = [{"journey_id": jid, "kind": pre.get("kind", "note"), "label": pre["label"]}
+                for pre in j.get("prerequisites", [])]
+        if pres:
+            req("POST", "/journey_prerequisites?on_conflict=journey_id,kind,label", pres,
+                prefer="resolution=merge-duplicates,return=minimal")
 
     print("journey load complete", flush=True)
 

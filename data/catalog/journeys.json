@@ -246,5 +246,300 @@
         "note": "Christopher Cantwell's solo run."
       }
     ]
+  },
+  {
+    "slug": "doctor-aphra-rogue-archaeologist",
+    "title": "Doctor Aphra: Rogue Archaeologist",
+    "universe": "star-wars",
+    "continuity": "canon",
+    "version": 1,
+    "description": "An archaeologist with a gift for digging up things that were buried for good reasons, and for outliving the employers who hire her to do it. Spun out of the Darth Vader run into a book of heists, double-crosses and consistently terrible decisions.",
+    "audience": "Readers who have finished Essential Darth Vader, though it stands on its own.",
+    "objective": "Read Aphra's first solo series end to end: forty issues in publication order.",
+    "levels": [
+      "essential"
+    ],
+    "prerequisites": [
+      {
+        "kind": "journey",
+        "label": "Essential Darth Vader (recommended first)"
+      }
+    ],
+    "order_rationale": "Single run, read in issue order, so the sequence asserts nothing beyond the numbering the publisher used. Aphra first appears inside the Darth Vader (2015) run, so Essential Darth Vader is listed as a prerequisite rather than folded in here.",
+    "sources": [
+      {
+        "name": "Metron Comic Book Database",
+        "url": "https://metron.cloud/",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "verification_notes": "Issue list confirmed against the catalog: 40 issues cached from Metron, numbered 1-40. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: Kieron Gillen (writer), Kevin Walker (artist). Reading order is the run's own numbering and needs no external source.",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "doctor-aphra-2017",
+        "issue_range": "1-40",
+        "note": "Kieron Gillen and Kevin Walker. Aphra steps out of Vader's shadow and into her own trouble."
+      }
+    ]
+  },
+  {
+    "slug": "darth-maul-before-the-phantom-menace",
+    "title": "Darth Maul: Before The Phantom Menace",
+    "universe": "star-wars",
+    "continuity": "canon",
+    "version": 1,
+    "description": "Maul in the years before Naboo, straining against a master who will not yet let him be seen. Five issues of an apprentice looking for something to kill.",
+    "audience": "Anyone who has seen The Phantom Menace. No prior comics needed.",
+    "objective": "Read the complete five-issue Darth Maul limited series in publication order.",
+    "levels": [
+      "essential"
+    ],
+    "prerequisites": [
+      {
+        "kind": "film",
+        "label": "Star Wars: Episode I - The Phantom Menace"
+      }
+    ],
+    "order_rationale": "Single run, read in issue order, so the sequence asserts nothing beyond the numbering the publisher used. A limited series of five issues with no tie-ins, so there is nothing to interleave.",
+    "sources": [
+      {
+        "name": "Metron Comic Book Database",
+        "url": "https://metron.cloud/",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "verification_notes": "Issue list confirmed against the catalog: 5 issues cached from Metron, numbered 1-5. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: Cullen Bunn (writer), Luke Ross (artist). Reading order is the run's own numbering and needs no external source.",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "star-wars-darth-maul-2017",
+        "issue_range": "1-5",
+        "note": "Cullen Bunn and Luke Ross. A short, self-contained look at Maul before the films."
+      }
+    ]
+  },
+  {
+    "slug": "high-republic-phase-one",
+    "title": "The High Republic: Phase I",
+    "universe": "star-wars",
+    "continuity": "canon",
+    "version": 1,
+    "description": "Centuries before the films, with the Jedi at their height and the Republic expanding into frontier space that does not want it. A starting point that needs no knowledge of the Skywalkers at all.",
+    "audience": "Anyone, including readers who have seen none of the films. This is the cleanest entry point in Star Wars comics.",
+    "objective": "Read the fifteen issues of the first High Republic ongoing in publication order.",
+    "levels": [
+      "essential"
+    ],
+    "prerequisites": [],
+    "order_rationale": "Single run, read in issue order, so the sequence asserts nothing beyond the numbering the publisher used. The High Republic was a multi-publisher initiative with novels and other comics running alongside; this journey covers only the Marvel ongoing, which reads on its own.",
+    "sources": [
+      {
+        "name": "Metron Comic Book Database",
+        "url": "https://metron.cloud/",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "verification_notes": "Issue list confirmed against the catalog: 15 issues cached from Metron, numbered 1-15. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: Cavan Scott (writer), Ario Anindito (artist). Reading order is the run's own numbering and needs no external source.",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "star-wars-the-high-republic-2021",
+        "issue_range": "1-15",
+        "note": "Cavan Scott and Ario Anindito. The Marvel ongoing that opened the High Republic era."
+      }
+    ]
+  },
+  {
+    "slug": "star-wars-2015-flagship",
+    "title": "Star Wars: The 2015 Flagship",
+    "universe": "star-wars",
+    "continuity": "canon",
+    "version": 1,
+    "description": "The main Star Wars ongoing, picking up with the Rebellion in the gap between A New Hope and The Empire Strikes Back. Luke, Leia and Han as they were before anyone knew what was coming.",
+    "audience": "Anyone who has seen the original trilogy.",
+    "objective": "Read all seventy-five issues of the 2015 flagship series in publication order.",
+    "levels": [
+      "essential"
+    ],
+    "prerequisites": [
+      {
+        "kind": "film",
+        "label": "Star Wars: Episode IV - A New Hope"
+      }
+    ],
+    "order_rationale": "Single run, read in issue order, so the sequence asserts nothing beyond the numbering the publisher used. Issues #13 and #14 are part of the Vader Down crossover and appear here in their publication position; Essential Darth Vader interleaves that crossover with the Darth Vader title, which is the better way to read those six issues.",
+    "sources": [
+      {
+        "name": "Metron Comic Book Database",
+        "url": "https://metron.cloud/",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "verification_notes": "Issue list confirmed against the catalog: 75 issues cached from Metron, numbered 1-75. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: Jason Aaron (writer), John Cassaday (artist). Reading order is the run's own numbering and needs no external source.",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "star-wars-2015",
+        "issue_range": "1-75",
+        "note": "Jason Aaron and John Cassaday open the run, which changes hands several times across its seventy-five issues."
+      }
+    ]
+  },
+  {
+    "slug": "immortal-hulk",
+    "title": "Immortal Hulk",
+    "universe": "marvel",
+    "continuity": "main",
+    "version": 1,
+    "description": "A horror book wearing a superhero's name. Banner dies at night and something else gets up, and the series is far more interested in what that means than in who it can punch.",
+    "audience": "Readers who want one complete modern Marvel run and nothing else. No Hulk history required.",
+    "objective": "Read the fifty-issue Immortal Hulk run in publication order.",
+    "levels": [
+      "essential"
+    ],
+    "prerequisites": [],
+    "order_rationale": "Single run, read in issue order, so the sequence asserts nothing beyond the numbering the publisher used. The catalog also holds an Immortal Hulk #0; it is left out because its placement in the reading order is not something this journey can state from the catalog alone.",
+    "sources": [
+      {
+        "name": "Metron Comic Book Database",
+        "url": "https://metron.cloud/",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "verification_notes": "Issue list confirmed against the catalog: 51 issues cached from Metron, numbered 0-50, of which #1-50 are used here. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: Al Ewing (writer), Joe Bennett (artist). Reading order is the run's own numbering and needs no external source.",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "immortal-hulk-2018",
+        "issue_range": "1-50",
+        "note": "Al Ewing and Joe Bennett. Fifty issues with a beginning, a middle and an end."
+      }
+    ]
+  },
+  {
+    "slug": "hawkeye-my-life-as-a-weapon",
+    "title": "Hawkeye: The Days He Isn't An Avenger",
+    "universe": "marvel",
+    "continuity": "main",
+    "version": 1,
+    "description": "What Clint Barton does with his time off, which turns out to be mostly getting beaten up by people in tracksuits and failing to look after a dog. A small, funny, street-level book that assumes nothing.",
+    "audience": "Complete newcomers. This is the one to hand someone who has never read a comic.",
+    "objective": "Read the twenty-two issue Hawkeye run in publication order.",
+    "levels": [
+      "essential"
+    ],
+    "prerequisites": [],
+    "order_rationale": "Single run, read in issue order, so the sequence asserts nothing beyond the numbering the publisher used. Self-contained by design: no crossovers to interleave and no prerequisites.",
+    "sources": [
+      {
+        "name": "Metron Comic Book Database",
+        "url": "https://metron.cloud/",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "verification_notes": "Issue list confirmed against the catalog: 22 issues cached from Metron, numbered 1-22. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: Matt Fraction (writer), David Aja (artist). Reading order is the run's own numbering and needs no external source.",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "hawkeye-2012",
+        "issue_range": "1-22",
+        "note": "Matt Fraction and David Aja. Deliberately disconnected from the wider Marvel universe."
+      }
+    ]
+  },
+  {
+    "slug": "the-vision-suburbs",
+    "title": "The Vision: A Synthezoid In The Suburbs",
+    "universe": "marvel",
+    "continuity": "main",
+    "version": 1,
+    "description": "The Vision builds himself a family and moves to Virginia, intending to be normal. Twelve issues of quiet, escalating dread about what it costs to pretend.",
+    "audience": "Newcomers, and anyone who thinks superhero comics cannot do tragedy.",
+    "objective": "Read the complete twelve-issue limited series in publication order.",
+    "levels": [
+      "essential"
+    ],
+    "prerequisites": [],
+    "order_rationale": "Single run, read in issue order, so the sequence asserts nothing beyond the numbering the publisher used. A limited series with a fixed length and no tie-ins.",
+    "sources": [
+      {
+        "name": "Metron Comic Book Database",
+        "url": "https://metron.cloud/",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "verification_notes": "Issue list confirmed against the catalog: 12 issues cached from Metron, numbered 1-12. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: Tom King (writer), Gabriel Hernandez Walta (artist). Reading order is the run's own numbering and needs no external source.",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "vision-2016",
+        "issue_range": "1-12",
+        "note": "Tom King and Gabriel Hernandez Walta. A closed twelve-issue story."
+      }
+    ]
+  },
+  {
+    "slug": "ms-marvel-kamala-khan",
+    "title": "Ms. Marvel: Kamala Khan Begins",
+    "universe": "marvel",
+    "continuity": "main",
+    "version": 1,
+    "description": "A teenager in Jersey City wakes up able to change shape and has to work out what to do about it, around school, family and a city that is not impressed. A proper origin story told from scratch.",
+    "audience": "Newcomers of any age, and anyone starting a teenager on comics.",
+    "objective": "Read the first nineteen issues of Kamala Khan's debut series in publication order.",
+    "levels": [
+      "essential"
+    ],
+    "prerequisites": [],
+    "order_rationale": "Single run, read in issue order, so the sequence asserts nothing beyond the numbering the publisher used. The series continued under later volumes and renumbering; this journey covers the first volume only, which is a complete arc on its own.",
+    "sources": [
+      {
+        "name": "Metron Comic Book Database",
+        "url": "https://metron.cloud/",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "verification_notes": "Issue list confirmed against the catalog: 19 issues cached from Metron, numbered 1-19. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: G. Willow Wilson (writer), Adrian Alphona (artist). Reading order is the run's own numbering and needs no external source.",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "ms-marvel-2014",
+        "issue_range": "1-19",
+        "note": "G. Willow Wilson and Adrian Alphona. Kamala's first series, from the beginning."
+      }
+    ]
   }
 ]

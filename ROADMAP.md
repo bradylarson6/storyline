@@ -72,12 +72,17 @@ Last updated: 2026-11-25
 | 2 | **Catalog depth is uneven, by design.** 15,516 of 18,149 series (85.5%) have cover art, but issue lists still arrive on demand — a series nobody has opened shows art and no issues until it is visited. The 2,633 without art either have no issue numbered "1" (a #0, an "Alpha", a one-shot) or their Metron name+year did not map to a catalog slug. | Medium | Claude Code |
 | 3 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
 | 4 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. The "Beginner friendly" and "Self-contained" filter chips therefore return zero results. | Medium | Product decision |
-| 5 | Eight of the ten curated journeys are still unwritten. | Medium | Claude Code |
-| 6 | No characters, creators, genres or themes loaded, so those facets are empty and character/creator pages have no data. | Medium | Claude Code |
-| 7 | Most screens still have no visual verification — only Home, Explore, Journeys and a journey detail have been looked at in a browser. | Medium | Codex |
-| 8 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
-| 9 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
-| 10 | A session token for the one account was pasted into a chat transcript during verification on 2026-11-25. The access token expires an hour after issue, but the refresh token should be revoked (Supabase → Authentication → Users → sign out) or the password changed. | Medium | Brady |
+| 5 | No characters, creators, genres or themes loaded, so those facets are empty and character/creator pages have no data. | Medium | Claude Code |
+| 6 | Most screens still have no visual verification — only Home, Explore, Journeys and a journey detail have been looked at in a browser. | Medium | Codex |
+| 7 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
+| 8 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
+| 9 | A session token for the one account was pasted into a chat transcript during verification on 2026-11-25. The access token expires an hour after issue, but the refresh token should be revoked (Supabase → Authentication → Users → sign out) or the password changed. | Medium | Brady |
+
+- ~~Only two of the ten curated journeys were written~~ — all ten exist now.
+  The eight new ones are single runs read in issue order, so the sequence
+  asserts nothing beyond the publisher's own numbering. Every series, issue
+  range and creator credit was checked against Metron before being written
+  down, not recalled: 238 entries, each resolving to a real catalog issue.
 
 ### Fixed
 - ~~Auth emails redirected to `localhost:3000`~~, where nothing runs, so every
