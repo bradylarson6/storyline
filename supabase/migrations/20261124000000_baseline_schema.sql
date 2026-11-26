@@ -24,7 +24,7 @@
 --     functions, views, triggers, RLS, grants), not by a topological sort
 --     within each class, which is why match_series_candidates had to be moved
 --     below the views it reads -- see the note at that function.
---   * A from-scratch rebuild HAS now been rehearsed: all ten migrations apply
+--   * A from-scratch rebuild HAS now been rehearsed: all eleven migrations apply
 --     to an empty Postgres 17 in one pass, each in its own transaction. What
 --     it does not reproduce is listed under ROADMAP known issue 1.
 --   * `auth.users` references assume Supabase's own auth schema already exists.
