@@ -69,6 +69,7 @@ export default function App() {
                 <Route path="/issue/:id" element={<IssueDetail />} />
                 <Route path="/character/:slug" element={<CharacterDetail />} />
                 <Route path="/library" element={<RequireAuth><Library /></RequireAuth>} />
+                {import.meta.env.DEV ? <Route path="/library-preview" element={<Library preview />} /> : null}
                 <Route path="/playlist/:id" element={<RequireAuth><PlaylistDetail /></RequireAuth>} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/import" element={<RequireAuth><ImportOrder /></RequireAuth>} />

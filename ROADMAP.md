@@ -62,6 +62,10 @@ Last updated: 2026-11-26
 - Library folders can contain subfolders and ordered playlists at any depth.
   Importing from a folder saves into that folder. Playlist display groups only
   consecutive runs of the same series so crossover order stays visible.
+- Library folders can link to existing journeys without copying their versions
+  or progress. The owner-protected association requires the folder journeys
+  migration on Supabase. Local development also has a sign-in-free sample
+  Library with browser-local folders and journey links.
 - **iPad layout verified at 834×1112**: sidebar replaces the tab bar, filters
   become a permanent left rail, grid reflows to 5 columns.
 - PWA manifest, iOS standalone meta, SPA fallback, security headers.

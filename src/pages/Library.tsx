@@ -4,7 +4,8 @@ import { useAsync, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import * as db from '@/lib/db'
 import { Button, Empty, ErrorBox, Sheet, Tag, useToast, IconButton } from '@/components/ui'
-import { PlusIcon, FolderIcon, ChevronIcon, SparkIcon, ListIcon } from '@/components/Icons'
+import { PlusIcon, FolderIcon, ChevronIcon, SparkIcon, ListIcon, RouteIcon } from '@/components/Icons'
+import { SAMPLE_FOLDERS } from '@/lib/libraryPreview'
 import type { Folder, PlaylistKind } from '@/types/db'
 
 type Tab = 'playlists' | 'folders' | 'smart'
@@ -21,11 +22,12 @@ function folderPath(id: string | null, folders: Map<string, Folder>) {
   return path
 }
 
-function libraryFolder(id: string | null) {
-  return id ? `/library?folder=${encodeURIComponent(id)}` : '/library'
+function libraryFolder(id: string | null, preview: boolean) {
+  const base = preview ? '/library-preview' : '/library'
+  return id ? `${base}?folder=${encodeURIComponent(id)}` : base
 }
 
-export default function Library() {
+export default function Library({ preview = false }: { preview?: boolean }) {
   const { user } = useAuth()
   const toast = useToast()
   const [tab, setTab] = useLocal<Tab>('sl.libTab', 'folders')
@@ -37,9 +39,25 @@ export default function Library() {
   const [folderOpen, setFolderOpen] = useState(false)
   const [folderName, setFolderName] = useState('')
   const [creating, setCreating] = useState(false)
+  const [journeyOpen, setJourneyOpen] = useState(false)
+  const [selectedJourney, setSelectedJourney] = useState('')
+  const [previewFolders, setPreviewFolders] = useLocal('sl.previewFolders', SAMPLE_FOLDERS)
+  const [previewJourneys, setPreviewJourneys] = useLocal<db.FolderJourney[]>('sl.previewFolderJourneys', [])
 
-  const folders = useAsync(() => db.listFolders(), [user?.id])
-  const playlists = useAsync(() => db.listPlaylists(), [user?.id])
+  const folders = useAsync(() => preview ? Promise.resolve(previewFolders) : db.listFolders(), [preview, previewFolders, user?.id])
+  const playlists = useAsync(() => preview ? Promise.resolve([]) : db.listPlaylists(), [preview, user?.id])
+  const links = useAsync(() => {
+    if (!folderId) return Promise.resolve([])
+    return preview ? Promise.resolve(previewJourneys.filter((link) => link.folder_id === folderId)) : db.listFolderJourneys(folderId)
+  }, [folderId, preview, previewJourneys, user?.id])
+  const journeys = useAsync(async () => {
+    if (!folderId) return []
+    const all = await db.listJourneys()
+    return preview ? all.filter((journey) => !journey.user_id) : all
+  }, [Boolean(folderId), preview, user?.id])
+  const linkedJourneys = new Set((links.data ?? []).filter((link) => link.folder_id === folderId).map((link) => link.journey_id))
+  const folderJourneys = (journeys.data ?? []).filter((journey) => linkedJourneys.has(journey.id))
+  const availableJourneys = (journeys.data ?? []).filter((journey) => !linkedJourneys.has(journey.id))
 
   const byFolder = useMemo(() => {
     const m = new Map<string | null, typeof playlists.data>()
@@ -52,7 +70,7 @@ export default function Library() {
 
   const folderMap = useMemo(() => new Map((folders.data ?? []).map((folder) => [folder.id, folder])), [folders.data])
   const currentFolder = folderId ? folderMap.get(folderId) : undefined
-  const activeTab = folderId ? 'folders' : tab
+  const activeTab = preview || folderId ? 'folders' : tab
   const path = folderPath(currentFolder?.id ?? null, folderMap)
   const visibleFolders = (folders.data ?? []).filter((folder) =>
     currentFolder ? folder.parent_id === currentFolder.id : !folder.parent_id || !folderMap.has(folder.parent_id),
@@ -80,10 +98,13 @@ export default function Library() {
   }
 
   async function createFolder() {
-    if (!user || !folderName.trim() || creating) return
+    if ((!user && !preview) || !folderName.trim() || creating) return
     setCreating(true)
     try {
-      const folder = await db.createFolder(user.id, folderName.trim(), currentFolder?.id ?? null)
+      const folder = preview
+        ? { id: crypto.randomUUID(), user_id: 'preview', name: folderName.trim(), parent_id: currentFolder?.id ?? null, position: previewFolders.length, created_at: '' }
+        : await db.createFolder(user!.id, folderName.trim(), currentFolder?.id ?? null)
+      if (preview) setPreviewFolders([...previewFolders, folder])
       folders.setData([...(folders.data ?? []), folder])
       setFolderOpen(false); setFolderName(''); folders.reload()
       setParams({ folder: folder.id })
@@ -93,16 +114,41 @@ export default function Library() {
     } finally { setCreating(false) }
   }
 
+  async function changeJourney(journeyId: string, remove = false) {
+    if (!currentFolder || !journeyId || creating || (!user && !preview)) return
+    const folder = currentFolder.id
+    setCreating(true)
+    try {
+      if (preview) {
+        setPreviewJourneys(remove
+          ? previewJourneys.filter((link) => link.folder_id !== folder || link.journey_id !== journeyId)
+          : [...previewJourneys, { folder_id: folder, journey_id: journeyId }])
+      } else {
+        if (remove) await db.removeFolderJourney(folder, journeyId)
+        else await db.addFolderJourney(folder, journeyId)
+        links.reload()
+      }
+      setJourneyOpen(false)
+      setSelectedJourney('')
+      toast.push(remove ? 'Journey removed from folder' : 'Journey added to folder')
+    } catch (error) {
+      toast.push(error instanceof Error ? error.message : 'Could not update the folder', 'err')
+    } finally {
+      setCreating(false)
+    }
+  }
+
   return (
     <div className="animate-rise px-4 pt-5 md:px-6 lg:px-8">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[26px] font-extrabold tracking-tight">Library</h1>
-        <IconButton label="New playlist" onClick={() => setNewOpen(true)}>
+        <h1 className="text-[26px] font-extrabold tracking-tight">{preview ? 'Library preview' : 'Library'}</h1>
+        {!preview ? <IconButton label="New playlist" onClick={() => setNewOpen(true)}>
           <PlusIcon />
-        </IconButton>
+        </IconButton> : null}
       </div>
 
-      <div className="mt-4 flex gap-2">
+      {preview ? <p className="mt-2 text-sm text-ink-2">Try folders and journeys with sample data. Changes stay in this browser.</p> : null}
+      {!preview ? <div className="mt-4 flex gap-2">
         {([['playlists', 'Playlists'], ['folders', 'Folders'], ['smart', 'Smart']] as const).map(
           ([id, label]) => (
             <button
@@ -117,7 +163,7 @@ export default function Library() {
             </button>
           ),
         )}
-      </div>
+      </div> : null}
 
       {playlists.error ? <ErrorBox error={playlists.error} retry={playlists.reload} /> : null}
 
@@ -125,12 +171,12 @@ export default function Library() {
         {activeTab === 'folders' ? (
           <>
             <nav aria-label="Folder path" className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-              <Link to={libraryFolder(null)} className="focusable text-ink-2 hover:text-ink" onClick={() => setTab('folders')}>Folders</Link>
+              <Link to={libraryFolder(null, preview)} className="focusable text-ink-2 hover:text-ink" onClick={() => { if (!preview) setTab('folders') }}>Folders</Link>
               {path.map((folder) => (
                 <span key={folder.id} className="inline-flex min-w-0 items-center gap-2">
                   <ChevronIcon className="h-3 w-3 shrink-0 text-ink-3" />
                   {folder.id === currentFolder?.id ? <span aria-current="page" className="break-all font-semibold">{folder.name}</span> : (
-                    <Link to={libraryFolder(folder.id)} className="focusable break-all text-ink-2 hover:text-ink">{folder.name}</Link>
+                    <Link to={libraryFolder(folder.id, preview)} className="focusable break-all text-ink-2 hover:text-ink">{folder.name}</Link>
                   )}
                 </span>
               ))}
@@ -143,25 +189,39 @@ export default function Library() {
               <>
                 <div className="mb-4 flex flex-wrap gap-2">
                   <Button onClick={() => setFolderOpen(true)}><PlusIcon className="h-4 w-4" />New folder</Button>
-                  <Link to={currentFolder ? `/import?folder=${encodeURIComponent(currentFolder.id)}` : '/import?target=playlist'}
+                  {currentFolder ? <Button onClick={() => { setSelectedJourney(''); setJourneyOpen(true) }}>
+                    <RouteIcon className="h-4 w-4" /> Add journey
+                  </Button> : null}
+                  {!preview ? <Link to={currentFolder ? `/import?folder=${encodeURIComponent(currentFolder.id)}` : '/import?target=playlist'}
                     className="focusable inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-semibold text-white">
                     <PlusIcon className="h-4 w-4" /> Create reading order
-                  </Link>
+                  </Link> : null}
                 </div>
+                {links.error ? <ErrorBox error={links.error} retry={links.reload} /> : null}
                 {playlists.loading && !playlists.data && !visibleFolders.length ? (
                   <p className="text-sm text-ink-2" role="status">Loading reading orders…</p>
-                ) : !visibleFolders.length && !(byFolder.get(currentFolder?.id ?? null)?.length) ? (
+                ) : !visibleFolders.length && !folderJourneys.length && !(byFolder.get(currentFolder?.id ?? null)?.length) ? (
                   <Empty icon={<FolderIcon className="h-7 w-7" />} title={currentFolder ? 'This folder is empty' : 'Start organizing your Library'}
                     body="Create a folder to group reading orders, or create a reading order here." />
                 ) : (
                   <ul className="divide-y divide-line border-y border-line">
                     {visibleFolders.map((folder) => (
                       <li key={folder.id}>
-                        <Link to={libraryFolder(folder.id)} className="focusable flex min-h-14 items-center gap-3 rounded-lg px-3 hover:bg-surface">
+                        <Link to={libraryFolder(folder.id, preview)} className="focusable flex min-h-14 items-center gap-3 rounded-lg px-3 hover:bg-surface">
                           <FolderIcon className="h-5 w-5 shrink-0 text-accent" />
                           <span className="min-w-0 flex-1 break-words text-sm font-semibold">{folder.name}</span>
                           <ChevronIcon className="h-4 w-4 shrink-0 text-ink-3" />
                         </Link>
+                      </li>
+                    ))}
+                    {folderJourneys.map((journey) => (
+                      <li key={journey.id} className="flex items-center gap-1">
+                        <Link to={`/journeys/${journey.slug}`} className="focusable flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-lg px-3 hover:bg-surface">
+                          <RouteIcon className="h-5 w-5 shrink-0 text-accent" />
+                          <span className="min-w-0 flex-1 break-words text-sm font-semibold">{journey.title}</span>
+                          <Tag>Journey</Tag>
+                        </Link>
+                        <Button size="sm" variant="ghost" busy={creating} onClick={() => changeJourney(journey.id, true)}>Remove</Button>
                       </li>
                     ))}
                     {(byFolder.get(currentFolder?.id ?? null) ?? []).map((playlist) => (
@@ -212,6 +272,24 @@ export default function Library() {
           </div>
         )}
       </div>
+
+      <Sheet open={journeyOpen} onClose={() => setJourneyOpen(false)}
+        title={`Add journey to ${currentFolder?.name ?? 'folder'}`}
+        footer={<Button variant="primary" busy={creating} disabled={!selectedJourney || Boolean(links.error)}
+          onClick={() => changeJourney(selectedJourney)}>Add journey</Button>}>
+        {journeys.error ? <ErrorBox error={journeys.error} retry={journeys.reload} /> : journeys.loading ? (
+          <p role="status" className="text-sm text-ink-2">Loading journeys…</p>
+        ) : availableJourneys.length ? (
+          <label className="grid gap-2 text-sm">
+            Journey
+            <select value={selectedJourney} onChange={(event) => setSelectedJourney(event.target.value)}
+              className="focusable min-h-11 w-full rounded-lg border border-line-hi bg-surface px-3">
+              <option value="">Choose a journey</option>
+              {availableJourneys.map((journey) => <option key={journey.id} value={journey.id}>{journey.title}</option>)}
+            </select>
+          </label>
+        ) : <p className="text-sm text-ink-2">All available journeys are already in this folder.</p>}
+      </Sheet>
 
       <Sheet
         open={newOpen} onClose={() => setNewOpen(false)} title={currentFolder ? `New playlist in ${currentFolder.name}` : "New playlist"}
