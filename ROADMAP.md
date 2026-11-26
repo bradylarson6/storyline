@@ -198,7 +198,29 @@ Last updated: 2026-11-26
 
 ## In progress
 
-Nothing currently in flight.
+- **Issue-level creator credits (Task 5)** — the Edge Function
+  `fetch-series-issues` now takes `{ issueId }` and writes `issue_credits` for
+  one issue in a single Metron request, and the issue page reads those credits
+  and asks for them on first open. Credits are lazy because Metron carries them
+  only on its issue *detail* endpoint, so they cost one request per issue
+  against a 20/min, 5000/day ceiling shared by every session — a whole-catalog
+  credit backfill is not viable on this quota and is not planned.
+
+  **Not yet verified against the provider.** `issue_credits`, `creators` and
+  `characters` are all still at 0 rows, and the acceptance test — Darth Vader
+  (2015) #1 showing Kieron Gillen and Salvador Larroca — needs two live Metron
+  requests that were deliberately held back while another session's character
+  harvest has the quota.
+
+  **Roles are mapped, not copied.** Metron has 41 roles and `credit_role` has
+  11, so storing them "exactly as given" is not possible as stated. Only
+  faithful pairs are kept and the rest are dropped rather than approximated,
+  confirmed with Brady on 2026-11-26. Darth Vader (2015) #1 is the case that
+  decides it: flattening Axel Alonso's *Editor In Chief* onto `editor` would
+  state that Marvel's editor-in-chief edited this issue when Jordan D. White
+  did, so that credit is dropped and the list stays honestly incomplete.
+  Also dropped: assist and separation crafts, non-pencilling layout crafts,
+  production crafts the enum cannot name, and corporate credits.
 
 ---
 
