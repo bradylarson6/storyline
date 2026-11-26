@@ -38,6 +38,19 @@ const NOISE = [
 /** "1." / "1)" / "#1 -" list markers, and bullets. */
 const LEADING_MARKER = /^\s*(?:[-*•●]|\(?\d{1,3}[.)])\s+/
 
+/** A bare leading integer used as a list marker: "1 Books of Doom". */
+const BARE_MARKER = /^(\d{1,3})\s+(?=\S)/
+
+/**
+ * Trailing format descriptors: "Graphic novel", "TPB", "Omnibus".
+ *
+ * These describe the edition, not the series, and dragging them into the
+ * match query costs real score -- "Triumph and Torment Graphic novel" scored
+ * 75% against the catalog's "Triumph and Torment GN".
+ */
+const EDITION_TAIL =
+  /[\s,;:-]*\b(?:graphic novels?|gn|tpb|trade paperbacks?|hardcovers?|hc|omnibus|epic collection|collected editions?)\b\.?\s*$/i
+
 /** "(2015)" or "(2015-2016)" — a 4-digit year in parens. */
 const YEAR = /\((\d{4})(?:\s*[-–]\s*\d{2,4})?\)/
 
@@ -49,6 +62,9 @@ const VOLUME = /\b(?:vol(?:ume)?\.?|v)\s*(\d{1,2})\b/i
  *   "#13", "#1-6", "#1–6", "#67-70, #500", "#1, 3, 5", "Annual #2"
  */
 const ISSUE_BLOCK = /#\s*\d[\d.]*(?:\s*[-–]\s*\d[\d.]*)?(?:\s*,\s*#?\s*\d[\d.]*(?:\s*[-–]\s*\d[\d.]*)?)*/
+
+/** Global twin of ISSUE_BLOCK, for finding every reference on one line. */
+const ISSUE_BLOCK_G = new RegExp(ISSUE_BLOCK.source, 'g')
 
 const RANGE_CAP = 500
 
@@ -86,16 +102,107 @@ function stripSubtitle(name: string, hadVolumeOrdinal: boolean): string {
   return name.replace(/\s*:\s*[^:]+$/, '').trim()
 }
 
+/**
+ * Does this paste number its lines with bare integers ("1 Books of Doom")?
+ *
+ * Decided across the whole document, never per line. Plenty of real series
+ * start with a number -- "100 Bullets", "1602", "2000 AD", "4 Kids Walk Into
+ * a Bank" -- so stripping a leading integer line by line would silently
+ * mutilate them. A numbered list instead shows up as several lines whose
+ * leading integers climb, starting at or near 1.
+ */
+function usesBareNumbering(lines: string[]): boolean {
+  const leading: number[] = []
+  for (const l of lines) {
+    const m = l.match(BARE_MARKER)
+    if (m) leading.push(Number(m[1]))
+  }
+  if (leading.length < 2) return false
+  if (leading[0] > 2) return false
+  let ascending = 0
+  for (let i = 1; i < leading.length; i += 1) {
+    if (leading[i] >= leading[i - 1]) ascending += 1
+  }
+  // Most of them must climb, and most lines must carry one, or this is a list
+  // of titles that happen to begin with digits rather than a numbered list.
+  return ascending >= leading.length - 2 && leading.length >= lines.length / 2
+}
+
+/**
+ * Split a line that names more than one series, each with its own issues:
+ *
+ *   "Time Runs Out  Avengers #35-44, New Avengers #24-33"
+ *
+ * Crossover orders are written like this constantly. Parsed as one line it
+ * becomes a nonsense title and silently loses the second series' issues.
+ *
+ * Each piece is the text running up to its own issue block. A leading arc
+ * label is dropped at the last ':' or '/', because "Avengers / New Avengers:
+ * Time Runs Out" describes the crossover, not the comic. Every piece still
+ * goes to the user for confirmation, so a split that guesses slightly wrong
+ * shows up as a row they can correct -- unlike the single mangled line, which
+ * matched nothing at all.
+ */
+function splitCompound(line: string): { name: string; block: string }[] {
+  const blocks = [...line.matchAll(ISSUE_BLOCK_G)]
+  if (blocks.length < 2) return []
+
+  const parts: { name: string; block: string }[] = []
+  let cursor = 0
+  for (const b of blocks) {
+    const at = b.index!
+    let name = line.slice(cursor, at)
+    cursor = at + b[0].length
+
+    name = name.replace(/^[\s,;/&]+|[\s,;/&-]+$/g, '')
+    // Drop an arc label: keep what follows the last ':' or '/'.
+    const cut = Math.max(name.lastIndexOf(':'), name.lastIndexOf('/'))
+    if (cut >= 0 && name.slice(cut + 1).trim().length >= 2) name = name.slice(cut + 1)
+    name = name.trim()
+    if (!name) return []            // cannot name a piece: leave the line alone
+    parts.push({ name, block: b[0] })
+  }
+  return parts
+}
+
 export function parseReadingOrder(text: string): ParsedEntry[] {
   const out: ParsedEntry[] = []
   let seq = 0
+
+  const candidates = text.split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => !NOISE.some((re) => re.test(l)))
+  const bareNumbered = usesBareNumbering(candidates)
 
   for (const rawLine of text.split(/\r?\n/)) {
     const raw = rawLine.trim()
     if (NOISE.some((re) => re.test(raw))) continue
 
     let line = raw.replace(LEADING_MARKER, '').trim()
+    if (bareNumbered) line = line.replace(BARE_MARKER, '').trim()
     if (!line) continue
+
+    const compound = splitCompound(line)
+    if (compound.length >= 2) {
+      for (const part of compound) {
+        seq += 1
+        let name = part.name
+        const y = name.match(YEAR)
+        if (y) name = name.replace(YEAR, ' ').trim()
+        out.push({
+          seq,
+          raw,
+          seriesName: name.replace(EDITION_TAIL, '').replace(/\s{2,}/g, ' ')
+            .replace(/[\s,;:.–-]+$/, '').trim(),
+          volumeYear: y ? Number(y[1]) : null,
+          volumeOrdinal: null,
+          issueNumbers: parseIssueBlock(part.block),
+          wholeSeries: false,
+          problem: null,
+        })
+      }
+      continue
+    }
 
     seq += 1
 
@@ -115,6 +222,8 @@ export function parseReadingOrder(text: string): ParsedEntry[] {
     const volMatch = line.match(VOLUME)
     const volumeOrdinal = volMatch ? Number(volMatch[1]) : null
     if (volMatch) line = line.replace(VOLUME, ' ').trim()
+
+    line = line.replace(EDITION_TAIL, '').trim()
 
     let seriesName = stripSubtitle(line, volumeOrdinal !== null)
       .replace(/\s{2,}/g, ' ')

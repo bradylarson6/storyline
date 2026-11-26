@@ -38,6 +38,16 @@ export interface MatchedEntry extends ParsedEntry {
 /** Above this the top candidate is pre-selected; below it the user must look. */
 export const CONFIDENT = 0.8
 
+async function candidatesFor(q: string, yearHint: number | null): Promise<SeriesCandidate[]> {
+  const { data, error } = await supabase.rpc('match_series_candidates', {
+    q, year_hint: yearHint, limit_n: 6,
+  })
+  if (error) throw error
+  return (data ?? []) as SeriesCandidate[]
+}
+
+const score = (c: SeriesCandidate[]) => c[0]?.score ?? 0
+
 export async function matchEntries(text: string): Promise<MatchedEntry[]> {
   const parsed = parseReadingOrder(text)
   const out: MatchedEntry[] = []
@@ -47,11 +57,23 @@ export async function matchEntries(text: string): Promise<MatchedEntry[]> {
       out.push({ ...p, candidates: [], chosen: null, resolvedIssueIds: [], missingIssueNumbers: [] })
       continue
     }
-    const { data, error } = await supabase.rpc('match_series_candidates', {
-      q: p.seriesName, year_hint: p.volumeYear, limit_n: 6,
-    })
-    if (error) throw error
-    const candidates = (data ?? []) as SeriesCandidate[]
+    let candidates = await candidatesFor(p.seriesName, p.volumeYear)
+
+    // A weak top score usually means the name still carries an arc label that
+    // a crossover order put in front of the real title -- "Time Runs Out
+    // Avengers #35-44" scores 0.35, while "Avengers" scores 1.00. Retry with
+    // leading words dropped and keep the best. Deterministic, and only for
+    // lines that already failed, so it costs nothing on a clean paste.
+    if (score(candidates) < CONFIDENT) {
+      const words = p.seriesName.split(/\s+/)
+      for (let drop = 1; drop < Math.min(words.length, 5); drop += 1) {
+        const shorter = words.slice(drop).join(' ')
+        if (shorter.length < 3) break
+        const alt = await candidatesFor(shorter, p.volumeYear)
+        if (score(alt) > score(candidates)) candidates = alt
+        if (score(candidates) >= CONFIDENT) break
+      }
+    }
     out.push({
       ...p,
       candidates,
