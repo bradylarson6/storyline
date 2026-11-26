@@ -72,7 +72,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
       case 'playlist': nav(`/playlist/${h.id}`); break
       case 'issue': nav(`/issue/${h.id}`); break
       case 'creator': nav(`/explore?creator=${h.slug}`); break
-      case 'story_arc': nav(`/explore?arc=${h.slug}`); break
+      case 'story_arc': nav(`/arc/${h.slug}`); break
       default: nav(`/explore?q=${encodeURIComponent(h.title)}`)
     }
   }
