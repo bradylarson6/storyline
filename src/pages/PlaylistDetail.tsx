@@ -21,10 +21,8 @@ interface Group {
 /**
  * Playlist detail.
  *
- * Rows arrive in playlist_entries.position order — the canonical reading
- * sequence. They are then *displayed* grouped by series, which is a separate
- * concern: a crossover can interleave several series in exact reading order
- * while still collapsing under each series heading here.
+ * Keep consecutive series together while preserving the canonical sequence.
+ * A crossover can return to the same series in a later group.
  */
 export default function PlaylistDetail() {
   const { id = '' } = useParams()
@@ -48,20 +46,18 @@ export default function PlaylistDetail() {
   const prog = useProgress(user?.id ?? null, issueIds, bookIds)
 
   const groups = useMemo<Group[]>(() => {
-    const m = new Map<string, Group>()
-    for (const r of rows.data ?? []) {
-      const key = r.r_series_id ?? '__loose__'
-      const g = m.get(key)
-      if (g) g.rows.push(r)
-      else m.set(key, {
-        seriesId: r.r_series_id,
-        seriesName: r.r_series_name || 'Books and one-offs',
-        rows: [r],
-        firstPos: Number(r.r_pos),
+    const runs: Group[] = []
+    for (const row of rows.data ?? []) {
+      const last = runs[runs.length - 1]
+      if (last && last.seriesId === row.r_series_id) last.rows.push(row)
+      else runs.push({
+        seriesId: row.r_series_id,
+        seriesName: row.r_series_name || 'Books and one-offs',
+        rows: [row],
+        firstPos: Number(row.r_pos),
       })
     }
-    // Groups are ordered by where they first appear in the reading sequence.
-    return Array.from(m.values()).sort((a, b) => a.firstPos - b.firstPos)
+    return runs
   }, [rows.data])
 
   const total = issueIds.length + bookIds.length
@@ -91,6 +87,11 @@ export default function PlaylistDetail() {
 
   return (
     <div className="animate-rise px-4 pt-4 md:px-6 lg:px-8">
+      {p.folder_id ? (
+        <Link to={`/library?folder=${encodeURIComponent(p.folder_id)}`} className="focusable mb-3 inline-flex min-h-9 items-center gap-1 text-sm text-ink-2 hover:text-ink">
+          <ChevronLeft /> Back to folder
+        </Link>
+      ) : null}
       <div className="flex items-start gap-2">
         <button
           type="button" onClick={() => nav(-1)} aria-label="Back"
@@ -139,7 +140,7 @@ export default function PlaylistDetail() {
         ) : (
           <div className="flex flex-col gap-2">
             {groups.map((g) => {
-              const key = g.seriesId ?? '__loose__'
+              const key = `${g.seriesId ?? '__loose__'}:${g.firstPos}`
               const isOpen = open.has(key)
               const gIds = g.rows.map((r) => r.r_issue_id ?? r.r_book_id).filter(Boolean) as string[]
               const gDone = gIds.filter((i) => prog.isDone(i)).length

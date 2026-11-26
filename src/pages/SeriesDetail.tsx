@@ -11,6 +11,8 @@ import { ChevronLeft, PlusIcon, HeartIcon, InfoIcon } from '@/components/Icons'
 import { fmtRun, statusLabel, confidenceLabel, completionLabel } from '@/lib/format'
 import type { SeriesStatus, Confidence } from '@/types/db'
 
+import { seriesEditorialNotes } from '@/lib/seriesEditorialNotes'
+
 type Tab = 'overview' | 'issues' | 'related'
 
 export default function SeriesDetail() {
@@ -66,6 +68,14 @@ export default function SeriesDetail() {
   }
 
   const s = series.data
+  const editorial = seriesEditorialNotes[s.slug]
+  const description = s.description ?? editorial?.description
+  const writerNames = writers.length ? writers.slice(0, 2).join(', ') : editorial?.writer
+  const databaseSources = cites.data ?? []
+  const sources = [
+    ...databaseSources,
+    ...(editorial?.sources ?? []).filter((source) => !databaseSources.some((entry) => entry.url === source.url)),
+  ]
   const totalIssues = (issues.data?.length ?? 0) || s.issue_count || 0
 
   async function addToPlaylist(playlistId: string) {
@@ -151,7 +161,7 @@ export default function SeriesDetail() {
               </h1>
               <p className="mt-1 truncate text-[13px] text-ink-2">
                 {s.publisher_name ?? 'Publisher unknown'}
-                {writers.length ? ` · ${writers.slice(0, 2).join(', ')}` : ''}
+                {writerNames ? ` · ${writerNames}` : ''}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {s.continuity_name ? <Tag>{s.continuity_name}</Tag> : null}
@@ -209,8 +219,8 @@ export default function SeriesDetail() {
       <div className="px-4 py-5 md:px-6 lg:px-8">
         {tab === 'overview' ? (
           <div className="max-w-2xl">
-            {s.description ? (
-              <p className="text-[14.5px] leading-relaxed text-ink-2">{s.description}</p>
+            {description ? (
+              <p className="text-[14.5px] leading-relaxed text-ink-2">{description}</p>
             ) : (
               <p className="text-[14px] text-ink-3">
                 <Unknown>No description has been recorded for this series.</Unknown>
@@ -221,7 +231,7 @@ export default function SeriesDetail() {
               <Field label="Run">{fmtRun(s.start_date, s.end_date, (s.status ?? 'unknown') as SeriesStatus)}</Field>
               <Field label="Issues">{s.issue_count ?? <Unknown />}</Field>
               <Field label="Publisher">{s.publisher_name ?? <Unknown />}</Field>
-              <Field label="Universe">{s.universe_name ?? <Unknown />}</Field>
+              <Field label="Universe">{s.universe_name ?? editorial?.universe ?? <Unknown />}</Field>
               <Field label="Continuity">{s.continuity_name ?? <Unknown />}</Field>
               <Field label="Data confidence">
                 {confidenceLabel[(s.confidence ?? 'unknown') as Confidence]}
@@ -319,9 +329,9 @@ export default function SeriesDetail() {
             </Section>
 
             <Section title="Sources">
-              {cites.data?.length ? (
+              {sources.length ? (
                 <ul className="flex flex-col gap-1.5">
-                  {cites.data.map((c, i) => (
+                  {sources.map((c, i) => (
                     <li key={i} className="text-[12.5px] text-ink-3">
                       {c.url ? (
                         <a href={c.url} target="_blank" rel="noreferrer noopener"

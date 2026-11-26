@@ -98,3 +98,42 @@
     -webkit-mask-image: linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 26px), transparent);
   }
 }
+
+/* Most journey images are portrait comic covers. Keep the artwork in frame. */
+.journey-artwork > img {
+  object-fit: contain;
+}
+
+.journey-header-with-art {
+  display: grid;
+  gap: 1rem;
+  padding-top: 3.75rem;
+  background: var(--bg-elev);
+}
+
+.journey-header .journey-header-cover {
+  justify-self: center;
+  width: 100%;
+  max-width: 30rem;
+  height: clamp(12rem, 55vw, 17rem);
+  background: var(--bg);
+}
+
+@media (min-width: 768px) {
+  .journey-header-with-art {
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 38%);
+    align-items: center;
+    gap: 2rem;
+    padding-top: 1.75rem;
+  }
+
+  .journey-header .journey-header-cover {
+    order: 1;
+    height: clamp(14rem, 30vw, 22rem);
+  }
+}
+
+.journey-card-crop > img {
+  object-fit: cover;
+  object-position: center 42%;
+}

@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useAsync } from '@/hooks/useAsync'
+import { listFolders } from '@/lib/db'
 import { useAuth } from '@/hooks/useAuth'
 import { Button, ErrorBox, Tag, Unknown } from '@/components/ui'
 import { CheckIcon } from '@/components/Icons'
@@ -21,11 +23,15 @@ type Stage = 'paste' | 'review' | 'saving'
 export default function ImportOrder() {
   const { user } = useAuth()
   const nav = useNavigate()
+  const [params] = useSearchParams()
+  const folderId = params.get('folder')
+  const folders = useAsync(() => folderId ? listFolders() : Promise.resolve([]), [folderId, user?.id])
+  const folder = folders.data?.find((item) => item.id === folderId && item.user_id === user?.id)
   const [stage, setStage] = useState<Stage>('paste')
   const [text, setText] = useState('')
   const [name, setName] = useState('')
   const [rows, setRows] = useState<MatchedEntry[]>([])
-  const [target, setTarget] = useState<'journey' | 'playlist'>('journey')
+  const [target, setTarget] = useState<'journey' | 'playlist'>(folderId || params.get('target') === 'playlist' ? 'playlist' : 'journey')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -50,14 +56,14 @@ export default function ImportOrder() {
   }
 
   async function save() {
-    if (!user) return
+    if (!user || (folderId && !folder)) return
     setBusy(true); setStage('saving'); setError(null)
     try {
-      if (target === 'journey') {
+      if (target === 'journey' && !folderId) {
         const r = await buildJourney(user.id, name.trim() || 'Imported reading order', rows)
         nav(`/journeys/${r.journeySlug}`)
       } else {
-        const r = await buildPlaylist(user.id, name.trim() || 'Imported reading order', rows)
+        const r = await buildPlaylist(user.id, name.trim() || 'Imported reading order', rows, null, folder?.id ?? null)
         nav(`/playlist/${r.playlistId}`)
       }
     } catch (e) {
@@ -77,7 +83,15 @@ export default function ImportOrder() {
         Paste a list from anywhere. Each line is matched against the catalog, and
         anything uncertain is shown for you to confirm. Nothing is guessed.
       </p>
+      <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-2">
+        Save it as a journey for a guided reading order, or as a playlist to keep it in your Library.
+      </p>
 
+      {folder ? (
+        <p className="mt-2 text-sm text-ink-2">Saving in <Link to={`/library?folder=${encodeURIComponent(folder.id)}`} className="focusable font-semibold text-ink underline">{folder.name}</Link>.</p>
+      ) : folderId && !folders.loading ? (
+        <ErrorBox error="This folder is unavailable. Choose a folder from your Library." />
+      ) : null}
       {error && <div className="mt-4"><ErrorBox error={error} /></div>}
 
       {stage === 'paste' && (
@@ -192,19 +206,19 @@ export default function ImportOrder() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Playlist name"
+              placeholder={target === 'journey' ? 'Journey name' : 'Playlist name'}
               className="focusable min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3"
             />
-            <select
-              value={target}
+            {folderId ? <Tag>Playlist</Tag> : <select
+              aria-label="Save as" value={target}
               onChange={(e) => setTarget(e.target.value as 'journey' | 'playlist')}
               className="focusable rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
             >
               <option value="journey">as a journey</option>
               <option value="playlist">as a playlist</option>
-            </select>
-            <Button onClick={save} disabled={busy || usable.length === 0 || !user}>
-              {stage === 'saving' ? 'Saving…' : target === 'journey' ? 'Create journey' : 'Create playlist'}
+            </select>}
+            <Button onClick={save} disabled={busy || usable.length === 0 || !user || Boolean(folderId && !folder)}>
+              {stage === 'saving' ? 'Saving…' : target === 'journey' && !folderId ? 'Create journey' : 'Create playlist'}
             </Button>
             <button
               type="button"

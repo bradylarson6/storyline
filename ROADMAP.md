@@ -6,7 +6,7 @@ Living status document. Update it in the same commit as the work it describes.
 **Supabase:** project ref `bbhtkpyrbytjgiwnnulv` (us-east-1, free tier)
 **Repo:** `bradylarson6/storyline` — `main` is deployable
 
-Last updated: 2026-11-25
+Last updated: 2026-11-26
 
 ---
 
@@ -57,6 +57,26 @@ Last updated: 2026-11-25
   so touch works) or with the arrow keys.
 - Paste a reading order to create a journey or playlist: deterministic parsing
   and trigram matching, with per-row candidate review. No AI.
+- Journey detail preserves the full cover. Journey cards on Home and Journeys
+  use a tighter, subject-biased crop. Issue pages link to the reading-order builder.
+- Journeys has search and a personal view that groups created and saved orders.
+  The featured Home journey has separate artwork and text panels.
+- Journeys has universe and continuity filters, remembered List / Grid layouts,
+  and an Add to Library action with a dedicated Library tab. Reading-level
+  buttons are shown only for distinct entry sets.
+- Star Wars: The Old Republic has a verified seed order for the original
+  50-issue run and the five-issue War continuation. All 55 issues resolved in
+  the live catalog when the personal journey was created. The shared seed
+  still needs to be loaded separately.
+- Doctor Doom and the Masters of Evil has source-backed display notes while the
+  catalog fields are pending ingestion. Its continuity is still unverified.
+- Library folders can contain subfolders and ordered playlists at any depth.
+  Importing from a folder saves into that folder. Playlist display groups only
+  consecutive runs of the same series so crossover order stays visible.
+- Library folders can link to existing journeys without copying their versions
+  or progress. The owner-protected association requires the folder journeys
+  migration on Supabase. Local development also has a sign-in-free sample
+  Library with browser-local folders and journey links.
 - **iPad layout verified at 834×1112**: sidebar replaces the tab bar, filters
   become a permanent left rail, grid reflows to 5 columns.
 - PWA manifest, iOS standalone meta, SPA fallback, security headers.

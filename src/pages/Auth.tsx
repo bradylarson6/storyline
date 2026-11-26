@@ -140,6 +140,12 @@ export default function Auth() {
           ) : null}
         </div>
 
+        {import.meta.env.DEV ? (
+          <Link to="/library-preview" className="focusable mt-6 block text-center text-sm font-semibold text-ink underline">
+            Try the Library preview
+          </Link>
+        ) : null}
+
         <p className="mt-9 text-center text-[12.5px] leading-relaxed text-ink-3">
           You can <Link to="/explore" className="text-ink-2 underline underline-offset-2 hover:text-ink">browse the catalog</Link> without
           an account. Signing in is only needed to save a library and track reading.

@@ -541,5 +541,52 @@
         "note": "G. Willow Wilson and Adrian Alphona. Kamala's first series, from the beginning."
       }
     ]
+  },
+  {
+    "slug": "star-wars-the-old-republic",
+    "title": "Star Wars: The Old Republic",
+    "universe": "star-wars",
+    "continuity": "legends",
+    "version": 1,
+    "description": "Long before the Skywalker saga, Padawan Zayne Carrick goes on the run with a con artist after being framed for a crime. Their search for the truth takes them across a galaxy unsettled by the Mandalorian Wars.",
+    "audience": "Readers looking for a comics-first entry into the Old Republic era.",
+    "objective": "Read the 2006–2010 Knights of the Old Republic run and optionally continue into War.",
+    "levels": [
+      "essential",
+      "complete"
+    ],
+    "prerequisites": [],
+    "order_rationale": "Read the original run in issue order, then the 2012 continuation. This order focuses on Zayne Carrick's main run and War.",
+    "sources": [
+      {
+        "name": "Marvel via Penguin Random House — The Old Republic Epic Collection, Vol. 1",
+        "url": "https://www.penguinrandomhouse.com/books/747298/star-wars-legends-epic-collection-the-old-republic-vol-1-new-printing-by-john-jackson-miller/",
+        "retrieved": "2026-11-26"
+      },
+      {
+        "name": "John Jackson Miller — Knights of the Old Republic issue and collection guide",
+        "url": "https://farawaypress.com/comics/starwarsknightsoftheoldrepublic/",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "entries": [
+      {
+        "seq": 1,
+        "level": "essential",
+        "optional": false,
+        "kind": "series",
+        "series_slug": "star-wars-knights-of-the-old-republic-2006",
+        "issue_range": "1-50"
+      },
+      {
+        "seq": 2,
+        "level": "complete",
+        "optional": true,
+        "kind": "series",
+        "series_slug": "star-wars-knights-of-the-old-republic-war-2012",
+        "issue_range": "1-5"
+      }
+    ]
   }
 ]

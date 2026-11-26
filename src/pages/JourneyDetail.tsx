@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAsync, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useProgress } from '@/hooks/useProgress'
@@ -9,7 +9,7 @@ import { addSeriesToJourney } from '@/lib/importOrder'
 import {
   Cover, Button, Tag, Empty, ErrorBox, ProgressBar, useToast, Unknown, IconButton, Sheet,
 } from '@/components/ui'
-import { ChevronLeft, CheckIcon, PlayIcon, InfoIcon, PlusIcon, SearchIcon } from '@/components/Icons'
+import { ChevronLeft, CheckIcon, PlayIcon, InfoIcon, PlusIcon, SearchIcon, LibraryIcon } from '@/components/Icons'
 import { pct } from '@/lib/format'
 import type { JourneyLevel } from '@/types/db'
 
@@ -29,7 +29,7 @@ export default function JourneyDetail() {
   const nav = useNavigate()
   const toast = useToast()
   const [tab, setTab] = useLocal<Tab>('sl.journeyTab', 'order')
-  const [level, setLevel] = useState<JourneyLevel>('essential')
+  const [selectedLevel, setLevel] = useState<JourneyLevel | null>(null)
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
@@ -59,6 +59,17 @@ export default function JourneyDetail() {
     async () => (entries.data?.length ? db.hydrateEntries(entries.data) : null),
     [entries.data],
   )
+
+  const levelCounts = LEVELS.map((option) => ({
+    ...option,
+    count: (entries.data ?? []).filter((entry) => RANK[entry.level] <= RANK[option.id]).length,
+  }))
+  const levelOptions = levelCounts.filter((option, index) => option.count > 0
+    && levelCounts.findIndex((other) => other.count === option.count) === index)
+  const requestedLevel = selectedLevel ?? (saved.data?.level as JourneyLevel | undefined) ?? 'essential'
+  const requestedCount = levelCounts.find((option) => option.id === requestedLevel)?.count
+  const level = requestedCount ? requestedLevel : levelOptions[0]?.id ?? requestedLevel
+  const selectedOption = levelOptions.find((option) => option.count === requestedCount) ?? levelOptions[0]
 
   const visible = useMemo(
     () => (entries.data ?? []).filter((e) => RANK[e.level] <= RANK[level]),
@@ -129,14 +140,14 @@ export default function JourneyDetail() {
     } finally { setBusy(false) }
   }
 
-  async function start() {
+  async function start(addToLibrary = false) {
     if (!user) { nav('/signin'); return }
     if (!jid || !activeVersionId) return
     setSaving(true)
     try {
       await db.saveUserJourney(user.id, jid, activeVersionId, level)
       saved.reload()
-      toast.push(`Started “${j.title}” at ${level} level`)
+      toast.push(addToLibrary ? 'Journey added to Library' : saved.data ? 'Reading level updated' : `Started “${j.title}”`)
     } catch (e) {
       toast.push(e instanceof Error ? e.message : 'Could not save', 'err')
     } finally { setSaving(false) }
@@ -144,22 +155,21 @@ export default function JourneyDetail() {
 
   return (
     <div className="animate-rise">
-      <div className="relative">
-        <div className="relative h-[210px] w-full overflow-hidden sm:h-[280px] lg:h-[330px]">
+      <header className={`journey-header relative px-4 pb-5 md:px-6 lg:px-8 ${j.cover_url ? 'journey-header-with-art' : 'pt-16 md:pt-8'}`}>
+        {j.cover_url ? (
           <Cover
             src={j.cover_url} title={j.title} slug={j.slug} shape="wide" eager
-            className="!absolute !inset-0 !h-full !w-full !rounded-none"
+            className="journey-artwork journey-header-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/65 to-bg/15" />
-        </div>
+        ) : null}
         <button
           type="button" onClick={() => nav(-1)} aria-label="Back"
-          className="focusable absolute left-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-black/45 text-white backdrop-blur hover:bg-black/65 md:hidden"
+          className="focusable absolute left-4 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur hover:bg-black/65 md:hidden"
         >
           <ChevronLeft />
         </button>
 
-        <div className="relative -mt-20 px-4 md:px-6 lg:-mt-24 lg:px-8">
+        <div className="min-w-0">
           <h1 className="max-w-3xl text-[24px] font-extrabold leading-tight tracking-tight sm:text-[30px] lg:text-[38px]">
             {j.title}
           </h1>
@@ -183,14 +193,23 @@ export default function JourneyDetail() {
             </p>
           ) : null}
 
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             <Button
-              variant="primary" size="lg" busy={saving} onClick={start}
+              variant="primary" size="lg" busy={saving} onClick={() => saved.data && levelOptions.length <= 1 ? nav('/library?view=journeys') : void start()}
               className="flex-1 sm:flex-none sm:px-10"
             >
               <PlayIcon className="h-4 w-4" />
-              {saved.data ? 'Update level' : 'Start journey'}
+              {saved.data && levelOptions.length > 1 ? 'Update level' : saved.data ? 'View Library' : 'Start journey'}
             </Button>
+            {!saved.data ? (
+              <Button size="lg" busy={saving} onClick={() => start(true)}>
+                <LibraryIcon className="h-4 w-4" /> Add to Library
+              </Button>
+            ) : levelOptions.length > 1 ? (
+              <Link to="/library?view=journeys" className="focusable inline-flex min-h-12 items-center gap-2 rounded-lg border border-line-hi px-3 text-sm font-semibold hover:bg-surface">
+                <LibraryIcon className="h-4 w-4" /> In your Library
+              </Link>
+            ) : null}
             {saved.data ? (
               <IconButton
                 label="Remove from your journeys"
@@ -225,31 +244,31 @@ export default function JourneyDetail() {
             </div>
           ) : null}
         </div>
-      </div>
+      </header>
 
       {/* levels */}
-      <div className="mt-6 px-4 md:px-6 lg:px-8">
-        <div className="flex gap-2">
-          {LEVELS.map((l) => (
+      {levelOptions.length > 1 ? <div className="mt-6 px-4 md:px-6 lg:px-8">
+        <div role="group" aria-label="Reading level" className="flex flex-wrap gap-2">
+          {levelOptions.map((l) => (
             <button
-              key={l.id} type="button" onClick={() => setLevel(l.id)}
+              key={l.id} type="button" aria-pressed={selectedOption?.id === l.id} onClick={() => setLevel(l.id)}
               className={`focusable min-h-[44px] flex-1 rounded-xl border px-3 py-2 text-left transition-colors ${
-                level === l.id
+                selectedOption?.id === l.id
                   ? 'border-accent/60 bg-accent/12'
                   : 'border-line-hi bg-surface hover:bg-surface-hi'
               }`}
             >
-              <span className={`block text-[13px] font-bold ${level === l.id ? 'text-accent' : 'text-ink'}`}>
+              <span className={`block text-[13px] font-bold ${selectedOption?.id === l.id ? 'text-accent' : 'text-ink'}`}>
                 {l.label}
               </span>
               <span className="mt-0.5 block text-[11px] leading-tight text-ink-3">
-                {(entries.data ?? []).filter((e) => RANK[e.level] <= RANK[l.id]).length} entries
+                {l.count} {l.count === 1 ? 'entry' : 'entries'}
               </span>
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[12px] text-ink-3">{LEVELS.find((l) => l.id === level)!.hint}</p>
-      </div>
+        <p className="mt-2 text-[12px] text-ink-3">{selectedOption?.hint}</p>
+      </div> : null}
 
       {user && trackable > 0 ? (
         <div className="mt-5 px-4 md:px-6 lg:px-8">

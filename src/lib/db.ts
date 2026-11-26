@@ -358,6 +358,27 @@ export async function listFolders(): Promise<Folder[]> {
   return (data ?? []) as Folder[]
 }
 
+export interface FolderJourney {
+  folder_id: string
+  journey_id: string
+}
+
+export async function listFolderJourneys(folderId: string): Promise<FolderJourney[]> {
+  const { data, error } = await supabase.from('folder_journeys').select('folder_id,journey_id').eq('folder_id', folderId)
+  if (error) throw error
+  return data ?? []
+}
+
+export async function addFolderJourney(folderId: string, journeyId: string) {
+  const { error } = await supabase.from('folder_journeys').insert({ folder_id: folderId, journey_id: journeyId })
+  if (error && error.code !== '23505') throw error
+}
+
+export async function removeFolderJourney(folderId: string, journeyId: string) {
+  const { error } = await supabase.from('folder_journeys').delete().eq('folder_id', folderId).eq('journey_id', journeyId)
+  if (error) throw error
+}
+
 export async function listPlaylists(): Promise<Playlist[]> {
   const { data, error } = await supabase
     .from('playlists').select('*').eq('archived', false)
