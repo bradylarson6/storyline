@@ -3,7 +3,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import * as db from '@/lib/db'
 import { Cover, Empty, ErrorBox, Tag } from '@/components/ui'
-import { RouteIcon } from '@/components/Icons'
+import { RouteIcon, PlusIcon } from '@/components/Icons'
 
 export default function Journeys() {
   const { user } = useAuth()
@@ -13,11 +13,23 @@ export default function Journeys() {
 
   return (
     <div className="animate-rise px-4 pt-5 md:px-6 lg:px-8">
-      <h1 className="text-[26px] font-extrabold tracking-tight">Journeys</h1>
-      <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-ink-3">
-        Hand-built reading orders. Each one is versioned — if a journey changes after
-        you start it, you keep your sequence until you choose to take the update.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[26px] font-extrabold tracking-tight">Journeys</h1>
+          <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-ink-3">
+            Hand-built reading orders. Each one is versioned — if a journey changes after
+            you start it, you keep your sequence until you choose to take the update.
+          </p>
+        </div>
+        {/* The paste importer existed but nothing linked to it, so it was
+            reachable only by typing /import. */}
+        <Link
+          to="/import"
+          className="focusable inline-flex h-10 shrink-0 select-none items-center justify-center gap-2 rounded-xl border border-line-hi bg-surface px-4 text-[13.5px] font-semibold text-ink transition-all duration-150 hover:bg-surface-hi"
+        >
+          <PlusIcon className="h-4 w-4" /> Paste a reading order
+        </Link>
+      </div>
 
       {journeys.error ? (
         <ErrorBox error={journeys.error} retry={journeys.reload} />
