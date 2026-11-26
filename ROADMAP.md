@@ -206,11 +206,14 @@ Last updated: 2026-11-26
   against a 20/min, 5000/day ceiling shared by every session — a whole-catalog
   credit backfill is not viable on this quota and is not planned.
 
-  **Not yet verified against the provider.** `issue_credits`, `creators` and
-  `characters` are all still at 0 rows, and the acceptance test — Darth Vader
-  (2015) #1 showing Kieron Gillen and Salvador Larroca — needs two live Metron
-  requests that were deliberately held back while another session's character
-  harvest has the quota.
+  **Verified against the provider on 2026-11-26**, in a browser, in three
+  Metron requests. Darth Vader (2015) #1 renders Kieron Gillen (writer),
+  Salvador Larroca (artist), Edgar Delgado (colorist), Joe Caramagna
+  (letterer), Jordan D. White (editor) and ten cover artists collapsed behind
+  a "+7 more" toggle — 15 rows, every creator carrying its Metron id. Darth
+  Vader #2 reused all six of its creator rows rather than duplicating them.
+  Doctor Aphra #1 returns Kevin Walker on art, the case that would have gone
+  wrong had the mapping guessed from credit order.
 
   **Roles are mapped, not copied.** Metron has 41 roles and `credit_role` has
   11, so storing them "exactly as given" is not possible as stated. Only
@@ -221,6 +224,14 @@ Last updated: 2026-11-26
   did, so that credit is dropped and the list stays honestly incomplete.
   Also dropped: assist and separation crafts, non-pencilling layout crafts,
   production crafts the enum cannot name, and corporate credits.
+
+  The cost of that choice, in numbers: `ROLE_MAP` keeps **15 of Metron's 41
+  roles and drops 26**, 13 of the dropped being ranked or corporate editorial
+  roles. On Darth Vader (2015) #1 that is 7 of 22 provider credits dropped —
+  Executive Producer, Editor In Chief, two Executive Editors, Assistant
+  Editor, Publisher and Chief Creative Officer. The 15 kept collapse onto 9 of
+  the enum's 11 values; `author` and `narrator` are for books and audiobooks
+  and have no Metron equivalent.
 
 ---
 
