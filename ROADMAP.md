@@ -84,6 +84,15 @@ Last updated: 2026-11-25
   range and creator credit was checked against Metron before being written
   down, not recalled: 238 entries, each resolving to a real catalog issue.
 
+- ~~On-demand issue fetching failed for most of the catalog~~ — only 1,000 of
+  18,149 series had their Metron id stored, the residue of a paging bug fixed
+  in code but never backfilled. Without an id the fetcher fell back to
+  searching Metron by name, which fails for any title that does not round trip
+  ("Dr. Strange and Dr. Doom: Triumph and Torment GN" returned *No matching
+  series at Metron*). All 18,149 are mapped now, from the harvest already on
+  disk, with no API calls. Verified: the graphic novel that failed now fetches,
+  and a cold series opened from scratch loads its issues and covers on the spot.
+
 ### Fixed
 - ~~Auth emails redirected to `localhost:3000`~~, where nothing runs, so every
   confirmation and magic link landed on a dead page while having actually

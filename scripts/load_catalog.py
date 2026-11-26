@@ -378,6 +378,65 @@ def load_series_covers():
     print("series cover load complete", flush=True)
 
 
+def load_series_ids():
+    """Backfill every series' Metron id into external_ids.
+
+    Why this is needed: the original loader read series ids back from
+    PostgREST without paging, so it silently stopped at the 1000-row cap and
+    only the first ~1,000 of 18,149 series ever got provenance. The paging bug
+    is fixed, but the missing rows were never backfilled.
+
+    The cost of the gap is not academic. The on-demand issue fetcher looks a
+    series up by its stored Metron id and falls back to searching Metron by
+    NAME when there is none -- which fails for any title that does not round
+    trip, like "Dr. Strange and Dr. Doom: Triumph and Torment GN". So 95% of
+    the catalog was one fuzzy name match away from never loading its issues.
+
+    No API calls: the ids are already in the harvested series list on disk.
+    """
+    src_id = req("GET", "/metadata_sources?select=id&slug=eq.metron")[0]["id"]
+
+    rows = [json.loads(l) for l in open(f"{DATA}/series.ndjson", encoding="utf-8")]
+    print(f"  {len(rows)} series harvested", flush=True)
+
+    # Rebuild slugs exactly as load_series() does, including its collision rule,
+    # so the mapping lines up with what is actually in the catalog.
+    seen = set()
+    by_slug = {}
+    for r in rows:
+        display = r.get("series") or ""
+        name, year = split_name(display)
+        if not name:
+            continue
+        slug = f"{slugify(name)}-{year}" if year else slugify(name)
+        vol = r.get("volume")
+        if slug in seen:
+            slug = f"{slug}-v{vol or len(seen)}"
+            if slug in seen:
+                continue
+        seen.add(slug)
+        by_slug[slug] = r["id"]
+
+    live = fetch_all("/series", "id,slug")
+    print(f"  {len(live)} series in catalog", flush=True)
+
+    ext, unmapped = [], 0
+    for sr in live:
+        mid = by_slug.get(sr["slug"])
+        if not mid:
+            unmapped += 1
+            continue
+        ext.append({
+            "entity_type": "series", "entity_id": sr["id"], "source_id": src_id,
+            "external_id": str(mid), "url": f"https://metron.cloud/series/{mid}/",
+        })
+
+    print(f"  {len(ext)} mapped, {unmapped} with no harvested counterpart", flush=True)
+    if ext:
+        upsert("external_ids", ext, "source_id,entity_type,external_id", chunk=1000)
+    print("series id backfill complete", flush=True)
+
+
 def load_journeys():
     """Load curated journeys from data/catalog/journeys.json.
 
@@ -488,4 +547,4 @@ def load_journeys():
 
 if __name__ == "__main__":
     {"series": load_series, "issues": load_issues, "journeys": load_journeys,
-     "series_covers": load_series_covers}[sys.argv[1] if len(sys.argv) > 1 else "series"]()
+     "series_covers": load_series_covers, "series_ids": load_series_ids}[sys.argv[1] if len(sys.argv) > 1 else "series"]()
