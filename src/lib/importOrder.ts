@@ -29,6 +29,8 @@ export interface MatchedEntry extends ParsedEntry {
   candidates: SeriesCandidate[]
   /** Index into candidates the user has accepted, or null to skip the line. */
   chosen: number | null
+  /** Several volumes matched equally well, so the user must choose. */
+  ambiguous?: boolean
   /** Issue numbers that exist in the catalog for the chosen series. */
   resolvedIssueIds: string[]
   /** Issue numbers the line asked for that the catalog does not have. */
@@ -48,6 +50,48 @@ async function candidatesFor(q: string, yearHint: number | null): Promise<Series
 
 const score = (c: SeriesCandidate[]) => c[0]?.score ?? 0
 
+/** Scores this close apart are a tie, not a ranking. */
+const TIE = 0.02
+
+/**
+ * Do several volumes match equally well?
+ *
+ * "Avengers" matches the 1998, 2010, 2013 and 2018 runs at exactly 1.00. The
+ * trigram matcher is right -- they are all called Avengers -- so the top of
+ * that list is arbitrary, and presenting it as a 100% match is a coin flip
+ * dressed as certainty. A line like that has to be asked about, not guessed.
+ */
+function isTied(c: SeriesCandidate[]): boolean {
+  return c.length > 1 && c[0].score - c[1].score < TIE
+}
+
+/** Pre-select only when the match is both strong AND unambiguous. */
+function autoSelect(c: SeriesCandidate[]): boolean {
+  return c.length > 0 && c[0].score >= CONFIDENT && !isTied(c)
+}
+
+/**
+ * Shortened forms of a name to retry when the full one matches poorly.
+ *
+ * Colon-stripping comes first and only applies on retry, so "Star Wars: Vader
+ * Down" -- which matches outright -- is never reduced to "Star Wars".
+ */
+function nameVariants(name: string): string[] {
+  const out: string[] = []
+  let n = name
+  while (n.includes(':')) {
+    n = n.slice(0, n.lastIndexOf(':')).trim()
+    if (n.length >= 3) out.push(n)
+  }
+  const words = name.split(/\s+/)
+  for (let drop = 1; drop < Math.min(words.length, 5); drop += 1) {
+    const shorter = words.slice(drop).join(' ')
+    if (shorter.length < 3) break
+    out.push(shorter)
+  }
+  return [...new Set(out)]
+}
+
 export async function matchEntries(text: string): Promise<MatchedEntry[]> {
   const parsed = parseReadingOrder(text)
   const out: MatchedEntry[] = []
@@ -59,25 +103,25 @@ export async function matchEntries(text: string): Promise<MatchedEntry[]> {
     }
     let candidates = await candidatesFor(p.seriesName, p.volumeYear)
 
-    // A weak top score usually means the name still carries an arc label that
-    // a crossover order put in front of the real title -- "Time Runs Out
-    // Avengers #35-44" scores 0.35, while "Avengers" scores 1.00. Retry with
-    // leading words dropped and keep the best. Deterministic, and only for
-    // lines that already failed, so it costs nothing on a clean paste.
+    // A weak top score usually means the line carries an arc label as well as
+    // a title, which crossover orders do constantly, at either end:
+    //   "Time Runs Out Avengers #35-44"      -> 0.35, "Avengers" -> 1.00
+    //   "Fantastic Four: Unthinkable #67-70" -> 0.39, "Fantastic Four" -> 1.00
+    // Retry on shortened forms and keep the best. Only runs for lines that
+    // already failed, so a clean paste costs nothing extra.
     if (score(candidates) < CONFIDENT) {
-      const words = p.seriesName.split(/\s+/)
-      for (let drop = 1; drop < Math.min(words.length, 5); drop += 1) {
-        const shorter = words.slice(drop).join(' ')
-        if (shorter.length < 3) break
-        const alt = await candidatesFor(shorter, p.volumeYear)
+      for (const variant of nameVariants(p.seriesName)) {
+        const alt = await candidatesFor(variant, p.volumeYear)
         if (score(alt) > score(candidates)) candidates = alt
         if (score(candidates) >= CONFIDENT) break
       }
     }
+
     out.push({
       ...p,
       candidates,
-      chosen: candidates.length && candidates[0].score >= CONFIDENT ? 0 : null,
+      chosen: autoSelect(candidates) ? 0 : null,
+      ambiguous: isTied(candidates),
       resolvedIssueIds: [],
       missingIssueNumbers: [],
     })

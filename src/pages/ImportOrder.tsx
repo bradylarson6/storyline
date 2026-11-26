@@ -173,6 +173,11 @@ export default function ImportOrder() {
                               </span>
                             )}
                             {weak && <span className="text-accent">Low confidence — please check</span>}
+                            {r.ambiguous && r.chosen === null && (
+                              <span className="text-accent">
+                                Several volumes match this name equally well — pick the right one
+                              </span>
+                            )}
                           </div>
                         </div>
                       )}
