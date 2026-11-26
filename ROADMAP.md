@@ -61,6 +61,13 @@ Last updated: 2026-11-26
   use a tighter, subject-biased crop. Issue pages link to the reading-order builder.
 - Journeys has search and a personal view that groups created and saved orders.
   The featured Home journey has separate artwork and text panels.
+- Journeys has universe and continuity filters, remembered List / Grid layouts,
+  and an Add to Library action with a dedicated Library tab. Reading-level
+  buttons are shown only for distinct entry sets.
+- Star Wars: The Old Republic has a verified seed order for the original
+  50-issue run and the five-issue War continuation. All 55 issues resolved in
+  the live catalog when the personal journey was created. The shared seed
+  still needs to be loaded separately.
 - Doctor Doom and the Masters of Evil has source-backed display notes while the
   catalog fields are pending ingestion. Its continuity is still unverified.
 - Library folders can contain subfolders and ordered playlists at any depth.

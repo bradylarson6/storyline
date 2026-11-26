@@ -8,7 +8,7 @@ import { PlusIcon, FolderIcon, ChevronIcon, SparkIcon, ListIcon, RouteIcon } fro
 import { SAMPLE_FOLDERS } from '@/lib/libraryPreview'
 import type { Folder, PlaylistKind } from '@/types/db'
 
-type Tab = 'playlists' | 'folders' | 'smart'
+type Tab = 'playlists' | 'folders' | 'smart' | 'journeys'
 
 function folderPath(id: string | null, folders: Map<string, Folder>) {
   const path: Folder[] = []
@@ -53,6 +53,7 @@ export default function Library({ preview = false }: { preview?: boolean }) {
   const [tab, setTab] = useLocal<Tab>('sl.libTab', 'folders')
   const [params, setParams] = useSearchParams()
   const folderId = params.get('folder')
+  const activeTab = preview || folderId ? 'folders' : params.get('view') === 'journeys' ? 'journeys' : tab
   const [newOpen, setNewOpen] = useState(false)
   const [name, setName] = useState('')
   const [kind, setKind] = useState<PlaylistKind>('manual')
@@ -71,10 +72,13 @@ export default function Library({ preview = false }: { preview?: boolean }) {
     return preview ? Promise.resolve(previewJourneys.filter((link) => link.folder_id === folderId)) : db.listFolderJourneys(folderId)
   }, [folderId, preview, previewJourneys, user?.id])
   const journeys = useAsync(async () => {
-    if (!folderId && !preview) return []
+    if (!folderId && !preview && activeTab !== 'journeys') return []
     const all = await db.listJourneys()
     return preview ? all.filter((journey) => !journey.user_id) : all
-  }, [Boolean(folderId), preview, user?.id])
+  }, [Boolean(folderId), activeTab === 'journeys', preview, user?.id])
+  const saved = useAsync(() => user && activeTab === 'journeys' ? db.listUserJourneys() : Promise.resolve([]), [user?.id, activeTab])
+  const savedIds = new Set((saved.data ?? []).map((row) => row.journey_id))
+  const libraryJourneys = (journeys.data ?? []).filter((journey) => savedIds.has(journey.id) || journey.user_id === user?.id)
   const linkedJourneys = new Set((links.data ?? []).filter((link) => link.folder_id === folderId).map((link) => link.journey_id))
   const folderJourneys = (journeys.data ?? []).filter((journey) => linkedJourneys.has(journey.id))
   const availableJourneys = (journeys.data ?? []).filter((journey) => !linkedJourneys.has(journey.id))
@@ -90,7 +94,6 @@ export default function Library({ preview = false }: { preview?: boolean }) {
 
   const folderMap = useMemo(() => new Map((folders.data ?? []).map((folder) => [folder.id, folder])), [folders.data])
   const currentFolder = folderId ? folderMap.get(folderId) : undefined
-  const activeTab = preview || folderId ? 'folders' : tab
   const path = folderPath(currentFolder?.id ?? null, folderMap)
   const visibleFolders = (folders.data ?? []).filter((folder) =>
     currentFolder ? folder.parent_id === currentFolder.id : !folder.parent_id || !folderMap.has(folder.parent_id),
@@ -168,8 +171,8 @@ export default function Library({ preview = false }: { preview?: boolean }) {
       </div>
 
       {preview ? <p className="mt-2 text-sm text-ink-2">Try folders and journeys with sample data. Changes stay in this browser.</p> : null}
-      {!preview ? <div className="mt-4 flex gap-2">
-        {([['playlists', 'Playlists'], ['folders', 'Folders'], ['smart', 'Smart']] as const).map(
+      {!preview ? <div className="mt-4 flex flex-wrap gap-2">
+        {([['playlists', 'Playlists'], ['folders', 'Folders'], ['journeys', 'Journeys'], ['smart', 'Smart']] as const).map(
           ([id, label]) => (
             <button
               key={id} type="button" aria-pressed={activeTab === id} onClick={() => { setTab(id); setParams({}) }}
@@ -260,6 +263,23 @@ export default function Library({ preview = false }: { preview?: boolean }) {
               </>
             )}
           </>
+        ) : activeTab === 'journeys' ? (
+          journeys.error ? <ErrorBox error={journeys.error} retry={journeys.reload} /> : journeys.loading || saved.loading ? (
+            <p role="status" className="text-sm text-ink-2">Loading your journeys…</p>
+          ) : libraryJourneys.length ? (
+            <ul className="divide-y divide-line border-y border-line">
+              {libraryJourneys.map((journey) => (
+                <li key={journey.id}>
+                  <Link to={`/journeys/${journey.slug}`} className="focusable flex min-h-16 items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface">
+                    <LibraryThumbnail cover={journey.cover_url} title={journey.title} id={journey.id} Icon={RouteIcon} />
+                    <span className="min-w-0 flex-1 text-sm font-semibold">{journey.title}</span>
+                    <ChevronIcon className="h-4 w-4 shrink-0 text-ink-3" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <Empty title="No Library journeys yet" body="Open a journey and choose Add to Library."
+            action={<Link to="/journeys" className="focusable text-sm font-semibold text-accent underline">Browse journeys</Link>} />
         ) : shown.length === 0 ? (
           <Empty
             icon={<ListIcon className="h-7 w-7" />}
