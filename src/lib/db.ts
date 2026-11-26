@@ -150,6 +150,47 @@ export async function getCharacterSeries(characterId: string) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Story arcs                                                         */
+/* ------------------------------------------------------------------ */
+
+export async function getArcBySlug(slug: string) {
+  const { data, error } = await supabase
+    .from('story_arcs')
+    .select('id,slug,name,description,confidence,series_id,universes(slug,name)')
+    .eq('slug', slug).maybeSingle()
+  if (error) throw error
+  return data
+}
+
+/**
+ * An arc's issues, in the sequence the provider lists them.
+ *
+ * Ordered by `story_arc_issues.seq`, which is Metron's cover-date listing
+ * position -- publication order, not a curated reading order. Two queries
+ * rather than a join because the issue rows come from `readable_units`, a
+ * view PostgREST cannot embed through the link table.
+ */
+export async function getArcIssues(arcId: string) {
+  const { data, error } = await supabase
+    .from('story_arc_issues')
+    .select('issue_id,seq')
+    .eq('story_arc_id', arcId)
+    .order('seq', { ascending: true })
+    .limit(600)
+  if (error) throw error
+  const seq = new Map((data ?? []).map((r) => [r.issue_id as string, r.seq as number]))
+  if (seq.size === 0) return []
+  const { data: units, error: uErr } = await supabase
+    .from('readable_units')
+    .select('issue_id,series_slug,series_name,number,number_sort,title,issue_title,the_date,date_precision,page_count,cover_url,confidence')
+    .in('issue_id', [...seq.keys()])
+  if (uErr) throw uErr
+  return (units ?? [])
+    .map((u) => ({ ...u, seq: seq.get(u.issue_id as string) ?? 0 }))
+    .sort((a, b) => a.seq - b.seq)
+}
+
+/* ------------------------------------------------------------------ */
 /* Journeys                                                           */
 /* ------------------------------------------------------------------ */
 
