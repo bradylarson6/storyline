@@ -17,8 +17,7 @@ export default function Journeys() {
         <div className="min-w-0">
           <h1 className="text-[26px] font-extrabold tracking-tight">Journeys</h1>
           <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-ink-3">
-            Hand-built reading orders. Each one is versioned — if a journey changes after
-            you start it, you keep your sequence until you choose to take the update.
+            Follow a curated reading order or build one of your own.
           </p>
         </div>
         {/* The paste importer existed but nothing linked to it, so it was
@@ -27,7 +26,7 @@ export default function Journeys() {
           to="/import"
           className="focusable inline-flex h-10 shrink-0 select-none items-center justify-center gap-2 rounded-xl border border-line-hi bg-surface px-4 text-[13.5px] font-semibold text-ink transition-all duration-150 hover:bg-surface-hi"
         >
-          <PlusIcon className="h-4 w-4" /> Paste a reading order
+          <PlusIcon className="h-4 w-4" /> Create reading order
         </Link>
       </div>
 
@@ -52,14 +51,13 @@ export default function Journeys() {
               key={j.id} to={`/journeys/${j.slug}`}
               className="focusable group relative block overflow-hidden rounded-2xl border border-line"
             >
-              <div className="relative h-[150px]">
+              <div className="relative h-48">
                 <Cover
                   src={j.cover_url} title={j.title} slug={j.slug} shape="wide"
-                  className="!absolute !inset-0 !h-full !w-full !rounded-none transition-transform duration-300 group-hover:scale-[1.03]"
+                  className="journey-artwork !absolute !inset-0 !h-full !w-full !rounded-none"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/45 to-transparent" />
               </div>
-              <div className="absolute inset-x-0 bottom-0 p-4">
+              <div className="border-t border-line bg-elev p-3.5">
                 <div className="mb-1.5 flex flex-wrap gap-1.5">
                   {savedIds.has(j.id) ? <Tag className="!text-accent">Saved</Tag> : null}
                   {(j.universes as unknown as { name: string } | null)?.name
@@ -67,9 +65,9 @@ export default function Journeys() {
                   {(j.continuities as unknown as { name: string } | null)?.name
                     ? <Tag>{(j.continuities as unknown as { name: string }).name}</Tag> : null}
                 </div>
-                <h2 className="text-[16px] font-bold leading-tight text-white">{j.title}</h2>
+                <h2 className="text-[16px] font-bold leading-tight text-ink">{j.title}</h2>
                 {j.description ? (
-                  <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-white/65">
+                  <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-ink-2">
                     {j.description}
                   </p>
                 ) : null}

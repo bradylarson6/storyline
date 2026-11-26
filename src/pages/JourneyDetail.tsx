@@ -144,22 +144,21 @@ export default function JourneyDetail() {
 
   return (
     <div className="animate-rise">
-      <div className="relative">
-        <div className="relative h-[210px] w-full overflow-hidden sm:h-[280px] lg:h-[330px]">
+      <header className={`journey-header relative px-4 pb-5 md:px-6 lg:px-8 ${j.cover_url ? 'journey-header-with-art' : 'pt-16 md:pt-8'}`}>
+        {j.cover_url ? (
           <Cover
             src={j.cover_url} title={j.title} slug={j.slug} shape="wide" eager
-            className="!absolute !inset-0 !h-full !w-full !rounded-none"
+            className="journey-artwork journey-header-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/65 to-bg/15" />
-        </div>
+        ) : null}
         <button
           type="button" onClick={() => nav(-1)} aria-label="Back"
-          className="focusable absolute left-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-black/45 text-white backdrop-blur hover:bg-black/65 md:hidden"
+          className="focusable absolute left-4 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur hover:bg-black/65 md:hidden"
         >
           <ChevronLeft />
         </button>
 
-        <div className="relative -mt-20 px-4 md:px-6 lg:-mt-24 lg:px-8">
+        <div className="min-w-0">
           <h1 className="max-w-3xl text-[24px] font-extrabold leading-tight tracking-tight sm:text-[30px] lg:text-[38px]">
             {j.title}
           </h1>
@@ -225,7 +224,7 @@ export default function JourneyDetail() {
             </div>
           ) : null}
         </div>
-      </div>
+      </header>
 
       {/* levels */}
       <div className="mt-6 px-4 md:px-6 lg:px-8">

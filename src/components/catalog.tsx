@@ -58,15 +58,14 @@ export function JourneyCard({
 }) {
   return (
     <Link to={`/journeys/${slug}`} className={`focusable group block ${className}`}>
-      <div className="relative overflow-hidden rounded-xl">
+      <div className="overflow-hidden rounded-xl border border-line bg-elev">
         <Cover
           src={coverUrl ?? null} title={title} slug={slug} shape="wide"
-          className="transition-transform duration-300 ease-out group-hover:scale-[1.02]"
+          className="journey-artwork !rounded-none"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-3">
-          <p className="line-clamp-2 text-[14px] font-bold leading-tight text-white">{title}</p>
-          {subtitle ? <p className="mt-0.5 truncate text-[11.5px] text-white/65">{subtitle}</p> : null}
+        <div className="border-t border-line p-3">
+          <p className="line-clamp-2 text-[14px] font-bold leading-tight text-ink">{title}</p>
+          {subtitle ? <p className="mt-0.5 truncate text-[11.5px] text-ink-2">{subtitle}</p> : null}
           {progress != null && progress > 0 ? (
             <div className="mt-2"><ProgressBar value={progress} /></div>
           ) : null}

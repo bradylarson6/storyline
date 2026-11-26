@@ -6,7 +6,7 @@ Living status document. Update it in the same commit as the work it describes.
 **Supabase:** project ref `bbhtkpyrbytjgiwnnulv` (us-east-1, free tier)
 **Repo:** `bradylarson6/storyline` — `main` is deployable
 
-Last updated: 2026-11-25
+Last updated: 2026-11-26
 
 ---
 
@@ -57,6 +57,8 @@ Last updated: 2026-11-25
   so touch works) or with the arrow keys.
 - Paste a reading order to create a journey or playlist: deterministic parsing
   and trigram matching, with per-row candidate review. No AI.
+- Journey artwork keeps the full cover visible on Home, Journeys, and journey detail.
+  Issue pages link directly to the reading-order builder.
 - **iPad layout verified at 834×1112**: sidebar replaces the tab bar, filters
   become a permanent left rail, grid reflows to 5 columns.
 - PWA manifest, iOS standalone meta, SPA fallback, security headers.

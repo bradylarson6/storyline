@@ -179,9 +179,9 @@ export default function Home() {
               <Cover
                 src={featuredJourney.cover_url} title={featuredJourney.title}
                 slug={featuredJourney.slug} shape="wide" eager
-                className="!absolute !inset-0 !h-full !w-full !rounded-none"
+                className="journey-artwork journey-home-cover !absolute !inset-0 !h-full !w-full !rounded-none"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/10" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black via-black/65 to-transparent" />
             </div>
             <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
               <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/55">

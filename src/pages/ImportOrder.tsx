@@ -77,6 +77,9 @@ export default function ImportOrder() {
         Paste a list from anywhere. Each line is matched against the catalog, and
         anything uncertain is shown for you to confirm. Nothing is guessed.
       </p>
+      <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-2">
+        Save it as a journey for a guided reading order, or as a playlist to keep it in your Library.
+      </p>
 
       {error && <div className="mt-4"><ErrorBox error={error} /></div>}
 
@@ -192,7 +195,7 @@ export default function ImportOrder() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Playlist name"
+              placeholder={target === 'journey' ? 'Journey name' : 'Playlist name'}
               className="focusable min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3"
             />
             <select
