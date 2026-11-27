@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, matchPath, useLocation } from 'react-router-dom'
 import {
   HomeIcon, CompassIcon, RouteIcon, LibraryIcon, SearchIcon, UserIcon,
@@ -38,12 +39,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false)
   const inLibrary = /^\/(?:playlist\/|library-preview(?:\/|$))/.test(loc.pathname)
 
+  // Keep iPadOS input focus in the same user gesture that opens search.
+  function openSearch() {
+    flushSync(() => setSearchOpen(true))
+  }
+
   // Global search is reachable from anywhere, including by keyboard.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && e.target === document.body)) {
         e.preventDefault()
-        setSearchOpen(true)
+        openSearch()
       }
     }
     document.addEventListener('keydown', onKey)
@@ -64,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Wordmark className="mb-5 min-h-11 shrink-0 justify-center [&>span]:hidden lg:justify-start lg:px-2 lg:[&>span]:inline" />
         <button
           type="button"
-          onClick={() => setSearchOpen(true)}
+          onClick={openSearch}
           className="focusable mb-4 flex min-h-11 w-full shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-line-hi bg-surface px-2 py-2 text-center text-[11px] lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-[13.5px] text-ink-3 transition-colors hover:bg-surface-hi"
         >
           <SearchIcon className="h-[18px] w-[18px]" />
@@ -117,7 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Wordmark />
           <div className="flex items-center gap-0.5">
             <button
-              type="button" aria-label="Search" onClick={() => setSearchOpen(true)}
+              type="button" aria-label="Search" onClick={openSearch}
               className="focusable grid h-10 w-10 place-items-center rounded-full text-ink-2 hover:bg-white/[0.07] hover:text-ink"
             >
               <SearchIcon />
