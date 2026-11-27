@@ -80,6 +80,9 @@ Last updated: 2026-11-26
 - Journeys has universe and continuity filters, remembered List / Grid layouts,
   and an Add to Library action with a dedicated Library tab. Reading-level
   buttons are shown only for distinct entry sets.
+- Playlist detail leads with available comic covers, progress, and a shortcut
+  to the first unread issue. Journey and playlist rows share a denser reading
+  layout. Library stays highlighted and announced while viewing a playlist.
 - Star Wars: The Old Republic has a verified seed order for the original
   50-issue run and the five-issue War continuation. All 55 issues resolved in
   the live catalog when the personal journey was created. The shared seed
