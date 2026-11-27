@@ -1,3 +1,4 @@
+import { PageBack } from '@/components/PageBack'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAsync, useLocal } from '@/hooks/useAsync'
@@ -9,7 +10,7 @@ import { addSeriesToJourney } from '@/lib/importOrder'
 import {
   Cover, Button, Tag, Empty, ErrorBox, ProgressBar, useToast, Unknown, IconButton, Sheet,
 } from '@/components/ui'
-import { ChevronLeft, CheckIcon, PlayIcon, InfoIcon, PlusIcon, SearchIcon, LibraryIcon } from '@/components/Icons'
+import { CheckIcon, PlayIcon, InfoIcon, PlusIcon, SearchIcon, LibraryIcon } from '@/components/Icons'
 import { pct } from '@/lib/format'
 import type { JourneyLevel } from '@/types/db'
 
@@ -155,19 +156,14 @@ export default function JourneyDetail() {
 
   return (
     <div className="animate-rise">
-      <header className={`journey-header relative px-4 pb-5 md:px-6 lg:px-8 ${j.cover_url ? 'journey-header-with-art' : 'pt-16 md:pt-8'}`}>
+      <header className={`journey-header relative px-4 pb-5 md:px-6 lg:px-8 ${j.cover_url ? 'journey-header-with-art' : 'pt-16 md:pt-16'}`}>
         {j.cover_url ? (
           <Cover
             src={j.cover_url} title={j.title} slug={j.slug} shape="wide" eager
             className="journey-artwork journey-header-cover !rounded-lg"
           />
         ) : null}
-        <button
-          type="button" onClick={() => nav(-1)} aria-label="Back"
-          className="focusable absolute left-4 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur hover:bg-black/65 md:hidden"
-        >
-          <ChevronLeft />
-        </button>
+        <PageBack fallback={'/journeys'} className="absolute left-4 top-3 z-10 bg-bg/80" />
 
         <div className="min-w-0">
           <p className="mb-2 text-xs font-semibold text-ink-2">Journey</p>

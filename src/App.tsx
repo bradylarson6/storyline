@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { isConfigured } from '@/lib/supabase'
 
 import Home from '@/pages/Home'
+import ReadHistory from '@/pages/ReadHistory'
 import Explore from '@/pages/Explore'
 import Journeys from '@/pages/Journeys'
 import JourneyDetail from '@/pages/JourneyDetail'
@@ -72,6 +73,7 @@ export default function App() {
                 <Route path="/character/:slug" element={<CharacterDetail />} />
                 <Route path="/book/:key" element={<BookDetail />} />
                 <Route path="/arc/:slug" element={<ArcDetail />} />
+                <Route path="/history" element={<RequireAuth><ReadHistory /></RequireAuth>} />
                 <Route path="/library" element={<RequireAuth><Library /></RequireAuth>} />
                 {import.meta.env.DEV ? <Route path="/library-preview" element={<Library preview />} /> : null}
                 <Route path="/playlist/:id" element={<RequireAuth><PlaylistDetail /></RequireAuth>} />

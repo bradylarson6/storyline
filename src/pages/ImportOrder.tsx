@@ -1,3 +1,4 @@
+import { PageBack } from '@/components/PageBack'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAsync } from '@/hooks/useAsync'
@@ -78,6 +79,7 @@ export default function ImportOrder() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6 lg:px-8">
+      <PageBack fallback={folderId ? `/library?folder=${encodeURIComponent(folderId)}` : '/journeys'} className="mb-2" />
       <h1 className="text-3xl font-bold">Import a reading order</h1>
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-2">
         Paste a list from anywhere. Each line is matched against the catalog, and

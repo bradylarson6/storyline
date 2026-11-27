@@ -1,13 +1,12 @@
-import { useNavigate, useParams } from 'react-router-dom'
+import { PageBack } from '@/components/PageBack'
+import { useParams } from 'react-router-dom'
 import { useAsync } from '@/hooks/useAsync'
 import * as db from '@/lib/db'
 import { Empty, ErrorBox, Tag, Unknown, CoverSkeleton } from '@/components/ui'
 import { SeriesCard } from '@/components/catalog'
-import { ChevronLeft } from '@/components/Icons'
 
 export default function CharacterDetail() {
   const { slug = '' } = useParams()
-  const nav = useNavigate()
 
   const character = useAsync(() => db.getCharacterBySlug(slug), [slug])
   const cid = character.data?.id as string | undefined
@@ -23,12 +22,7 @@ export default function CharacterDetail() {
 
   return (
     <div className="animate-rise px-4 pt-4 md:px-6 lg:px-8">
-      <button
-        type="button" onClick={() => nav(-1)} aria-label="Back"
-        className="focusable -ml-1 mb-3 grid h-9 w-9 place-items-center rounded-full text-ink-2 hover:bg-white/[0.07] md:hidden"
-      >
-        <ChevronLeft />
-      </button>
+      <PageBack fallback={'/explore'} className="mb-3" />
 
       <h1 className="text-[26px] font-extrabold tracking-tight">{c.name}</h1>
       <div className="mt-2 flex flex-wrap gap-1.5">

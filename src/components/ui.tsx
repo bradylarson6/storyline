@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import {
   createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState,
 } from 'react'
@@ -314,30 +315,57 @@ export function Sheet({
   footer?: ReactNode
   wide?: boolean
 }) {
+  const panel = useRef<HTMLDivElement>(null)
+  const onDismiss = useRef(onClose)
+  onDismiss.current = onClose
+  const titleId = useId()
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const previousFocus = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    const dialog = panel.current
+    const frame = requestAnimationFrame(() => {
+      if (dialog && !dialog.contains(document.activeElement)) dialog.focus()
+    })
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); onDismiss.current(); return }
+      if (event.key !== 'Tab' || !dialog) return
+      const candidates = [...dialog.querySelectorAll<HTMLElement>('button, select, input, textarea, a[href], [tabindex="0"]')]
+        .filter((element) => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length)
+      const first = candidates[0]
+      const last = candidates[candidates.length - 1]
+      if (!first || !last) { event.preventDefault(); dialog.focus(); return }
+      if (!candidates.includes(document.activeElement as HTMLElement) || document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault()
+        const target = event.shiftKey ? last : first
+        target.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
-  }, [open, onClose])
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previousOverflow
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true })
+    }
+  }, [open])
 
   if (!open) return null
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
       <div
         className="absolute inset-0 animate-[fade_.18s_ease-out] bg-black/70 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <div
-        role="dialog" aria-modal="true"
-        className={`relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-t-2xl border border-line-hi bg-elev shadow-lift animate-[sheet_.26s_cubic-bezier(.16,1,.3,1)] sm:rounded-2xl ${
+        ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+        className={`relative flex max-h-[88dvh] w-full flex-col overflow-hidden outline-none rounded-t-2xl border border-line-hi bg-elev shadow-lift animate-[sheet_.26s_cubic-bezier(.16,1,.3,1)] sm:rounded-2xl ${
           wide ? 'sm:max-w-2xl' : 'sm:max-w-md'
         }`}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
-          <h2 className="truncate text-[15px] font-bold">{title}</h2>
+          <h2 id={titleId} className="text-[15px] font-bold">{title}</h2>
           <IconButton label="Close" onClick={onClose} className="h-8 w-8">
             <CloseIcon className="h-[18px] w-[18px]" />
           </IconButton>
@@ -347,7 +375,8 @@ export function Sheet({
           <div className="flex justify-end gap-2 border-t border-line bg-bg/40 px-4 py-3 pb-safe sm:pb-3">{footer}</div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

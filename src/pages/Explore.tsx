@@ -1,5 +1,6 @@
+import { PageBack } from '@/components/PageBack'
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAsync, useDebounced, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import * as db from '@/lib/db'
@@ -18,6 +19,10 @@ const PAGE = 48
 
 export default function Explore() {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [setup] = useState(() => location.state?.playlistSetup as { name: string; kind: 'smart' | 'hybrid'; folderId: string | null; playlistId?: string } | undefined)
+  const setupLabel = setup?.kind === 'hybrid' ? 'hybrid playlist' : 'smart playlist'
   const { user } = useAuth()
   const toast = useToast()
 
@@ -29,13 +34,14 @@ export default function Explore() {
     const universe = params.get('universe'); if (universe) f.universes = [universe]
     return f
   })
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(Boolean(setup))
   const [category, setCategory] = useLocal<CategoryId>('sl.filterCat', 'universe')
   const [page, setPage] = useState(0)
   const [saveOpen, setSaveOpen] = useState(false)
   const [saveName, setSaveName] = useState('')
   const [smartOpen, setSmartOpen] = useState(false)
-  const [smartName, setSmartName] = useState('')
+  const [smartName, setSmartName] = useState(setup?.name ?? '')
+  const [savingSmart, setSavingSmart] = useState(false)
 
   const debounced = useDebounced(filters, 260)
   const key = JSON.stringify(debounced)
@@ -46,7 +52,7 @@ export default function Explore() {
   useEffect(() => {
     const next = new URLSearchParams()
     if (debounced.q) next.set('q', debounced.q)
-    setParams(next, { replace: true })
+    setParams(next, { replace: true, state: location.state })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced.q])
 
@@ -118,18 +124,40 @@ export default function Explore() {
     }
   }
 
-  /** Converts the current facet selection into a smart-playlist rule tree. */
+  const smartRules = filtersToRules(filters)
+  const unsupported = filters.issueCountMin != null || filters.issueCountMax != null || filters.hideUnknownDates
+  const canSaveSmart = smartRules.rules.length > 0 && !unsupported
+
   async function convertToSmartPlaylist() {
-    if (!user || !smartName.trim()) return
+    if (!user || !smartName.trim() || !canSaveSmart || savingSmart) return
+    setSavingSmart(true)
+    let createdId: string | undefined
     try {
-      const pl = await db.createPlaylist(user.id, smartName.trim(), 'smart', null,
-        'Created from an Explore filter.')
-      await db.saveSmartRules(pl.id, filtersToRules(filters), 'publication_asc')
-      setSmartOpen(false); setSmartName('')
-      toast.push('Smart playlist created — it updates itself as the catalog grows')
-    } catch (e) {
-      toast.push(e instanceof Error ? e.message : 'Could not create playlist', 'err')
-    }
+      if (setup?.folderId && !(await db.listFolders()).some((folder) => folder.id === setup.folderId && folder.user_id === user.id)) {
+        toast.push('That Library folder is unavailable', 'err')
+        return
+      }
+      if (setup?.playlistId) {
+        const existing = await db.getPlaylist(setup.playlistId)
+        const existingRules = await db.getSmartRules(setup.playlistId)
+        if (!existing || existing.user_id !== user.id || existing.kind === 'manual' || existingRules?.definition?.rules?.length) {
+          toast.push('This playlist already has rules or is unavailable', 'err')
+          return
+        }
+        await db.saveSmartRules(existing.id, smartRules, existingRules?.sort_by ?? 'publication_asc', existingRules?.result_limit ?? null)
+        toast.push('Playlist rules saved')
+        navigate(`/playlist/${existing.id}`, { replace: true })
+        return
+      }
+      const pl = await db.createPlaylist(user.id, smartName.trim(), setup?.kind ?? 'smart', setup?.folderId ?? null)
+      createdId = pl.id
+      await db.saveSmartRules(pl.id, smartRules, 'publication_asc')
+      toast.push('Playlist created')
+      navigate(`/playlist/${pl.id}`)
+    } catch (error) {
+      if (createdId) await db.deletePlaylist(createdId).catch(() => {})
+      toast.push(error instanceof Error ? error.message : 'Could not create playlist', 'err')
+    } finally { setSavingSmart(false) }
   }
 
   const filterPane = (
@@ -156,22 +184,21 @@ export default function Explore() {
             </button>
           ) : null}
         </div>
-        {filterPane}
+        {!sheetOpen ? filterPane : <div className="flex-1" />}
         <div className="border-t border-line p-3">
-          <Button
-            variant="primary" className="w-full" size="lg"
-            onClick={() => { /* already live */ }}
-          >
+          <p className="text-center text-sm text-ink-2">
             {results.loading ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
-          </Button>
+          </p>
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
         {/* ----------------------------- header ---------------------------- */}
         <header className="px-4 pt-5 md:px-6 lg:px-0 lg:pt-0">
-          <h1 className="text-[26px] font-extrabold tracking-tight">Explore</h1>
+          {setup ? <PageBack fallback="/library" className="mb-1" /> : null}
+          <h1 className="text-[26px] font-extrabold tracking-tight">{setup ? `Set up ${setupLabel}` : 'Explore'}</h1>
 
+          {setup ? <p className="mt-1 text-sm text-ink-2">Choose filters for “{setup.name}”, then save the rules.</p> : null}
           <div className="relative mt-3">
             <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-3" />
             <input
@@ -243,7 +270,7 @@ export default function Explore() {
           {/* toolbar */}
           <div className="mt-4 flex items-center gap-2">
             <Button
-              size="sm" onClick={() => setSheetOpen(true)} className="lg:hidden"
+              size="sm" onClick={() => setSheetOpen(true)}
             >
               <FilterIcon className="h-4 w-4" />
               Filters{activeCount ? ` · ${activeCount}` : ''}
@@ -254,7 +281,7 @@ export default function Explore() {
               aria-label="Sort results"
               className="focusable h-8 rounded-lg border border-line-hi bg-surface px-2 text-[12.5px] font-semibold text-ink-2"
             >
-              <option value="relevance">Most issues</option>
+              <option value="relevance">Relevance</option>
               <option value="title_asc">Title A–Z</option>
               <option value="year_desc">Newest first</option>
               <option value="year_asc">Oldest first</option>
@@ -268,14 +295,15 @@ export default function Explore() {
             </span>
           </div>
 
-          {user && activeCount > 0 ? (
+          {user && (setup || activeCount > 0 || smartRules.rules.length > 0) ? (
             <div className="mt-2.5 flex flex-wrap gap-2">
-              <Button size="sm" variant="ghost" onClick={() => setSaveOpen(true)}>Save preset</Button>
-              <Button size="sm" variant="ghost" onClick={() => setSmartOpen(true)}>
-                <SparkIcon className="h-4 w-4" /> Make smart playlist
+              {!setup ? <Button size="sm" variant="ghost" onClick={() => setSaveOpen(true)}>Save preset</Button> : null}
+              <Button size="sm" variant={setup ? 'primary' : 'ghost'} disabled={!canSaveSmart} onClick={() => setSmartOpen(true)}>
+                <SparkIcon className="h-4 w-4" /> {setup ? 'Review and save playlist' : 'Make smart playlist'}
               </Button>
             </div>
           ) : null}
+          {unsupported ? <p className="mt-2 text-xs text-ink-2">Remove issue-count and unknown-date filters before saving playlist rules.</p> : null}
         </header>
 
         {/* ----------------------------- results ---------------------------- */}
@@ -345,9 +373,14 @@ export default function Explore() {
           </span>
         }
         footer={
-          <Button variant="primary" size="lg" className="w-full" onClick={() => setSheetOpen(false)}>
-            Show {total.toLocaleString()} {total === 1 ? 'result' : 'results'}
-          </Button>
+          <>
+            {setup && canSaveSmart ? (
+              <Button variant="primary" size="lg" onClick={() => { setSheetOpen(false); setSmartOpen(true) }}>Review playlist</Button>
+            ) : null}
+            <Button variant={setup && canSaveSmart ? 'secondary' : 'primary'} size="lg" onClick={() => setSheetOpen(false)}>
+              Show {total.toLocaleString()} {total === 1 ? 'result' : 'results'}
+            </Button>
+          </>
         }
       >
         <div className="-mx-4 -my-4 flex h-[62vh] flex-col">{filterPane}</div>
@@ -376,18 +409,18 @@ export default function Explore() {
 
       {/* ---------------------- convert to smart playlist ------------------ */}
       <Sheet
-        open={smartOpen} onClose={() => setSmartOpen(false)} title="New smart playlist"
+        open={smartOpen} onClose={() => setSmartOpen(false)} title={setup?.playlistId ? `Set rules for ${setup.name}` : `New ${setupLabel}`}
         footer={
           <>
             <Button onClick={() => setSmartOpen(false)}>Cancel</Button>
-            <Button variant="primary" onClick={convertToSmartPlaylist} disabled={!smartName.trim()}>
-              Create
+            <Button variant="primary" onClick={convertToSmartPlaylist} busy={savingSmart} disabled={!smartName.trim() || !canSaveSmart}>
+              {setup?.playlistId ? 'Save rules' : 'Create playlist'}
             </Button>
           </>
         }
       >
         <input
-          value={smartName} onChange={(e) => setSmartName(e.target.value)} autoFocus
+          aria-label="Playlist name" readOnly={Boolean(setup?.playlistId)} value={smartName} onChange={(e) => setSmartName(e.target.value)} autoFocus
           placeholder="e.g. Everything with Doctor Doom"
           className="focusable h-11 w-full rounded-xl border border-line-hi bg-surface px-3 text-[15px] text-ink placeholder:text-ink-3"
         />
@@ -397,7 +430,7 @@ export default function Explore() {
           external service is involved.
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <Tag>{activeCount} rule{activeCount === 1 ? '' : 's'}</Tag>
+          <Tag>{smartRules.rules.length} rule{smartRules.rules.length === 1 ? '' : 's'}</Tag>
         </div>
       </Sheet>
     </div>
