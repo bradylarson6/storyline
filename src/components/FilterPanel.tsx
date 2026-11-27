@@ -9,10 +9,10 @@ export type CategoryId =
   | 'universe' | 'characters' | 'creators' | 'publication' | 'genre' | 'experience'
 
 const CATEGORIES: { id: CategoryId; label: string; Icon: typeof SparkIcon }[] = [
+  { id: 'publication',label: 'Publication',           Icon: BookIcon },
   { id: 'universe',   label: 'Universe & Continuity', Icon: SparkIcon },
   { id: 'characters', label: 'Characters & Teams',    Icon: HeartIcon },
   { id: 'creators',   label: 'Creators',              Icon: UserIcon },
-  { id: 'publication',label: 'Publication',           Icon: BookIcon },
   { id: 'genre',      label: 'Genre & Themes',        Icon: ListIcon },
   { id: 'experience', label: 'Reading Experience',    Icon: CogIcon },
 ]
@@ -51,7 +51,7 @@ function FacetList({
   if (!values.length) {
     return (
       <p className="px-2 py-3 text-[12.5px] leading-relaxed text-ink-3">
-        {emptyNote ?? 'The catalog has no values for this filter yet.'}
+        {emptyNote ?? 'No options are available for these results.'}
       </p>
     )
   }
@@ -60,15 +60,16 @@ function FacetList({
     <div>
       {search && values.length > 12 ? (
         <input
-          value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter…"
+          value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search available options" placeholder="Search options"
           className="focusable mb-2 h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[13px] text-ink placeholder:text-ink-3"
         />
       ) : null}
-      <div className="max-h-[46vh] overflow-y-auto pr-0.5 md:max-h-none">
+      {shown.length === 0 ? <p className="px-2 py-3 text-sm text-ink-3">No matching options.</p> : null}
+      <div className="max-h-56 overflow-y-auto pr-0.5">
         {shown.map((v) => {
           const isEx = excluded?.includes(v.slug) ?? false
           return (
-            <div key={v.slug} className="group flex items-center gap-1">
+            <div key={v.slug} className="flex items-center gap-1">
               <div className="min-w-0 flex-1">
                 <Checkbox
                   checked={isEx ? true : selected.includes(v.slug)}
@@ -91,7 +92,7 @@ function FacetList({
                   className={`focusable grid h-7 w-7 shrink-0 place-items-center rounded-md transition-opacity ${
                     isEx
                       ? 'text-red-300 opacity-100'
-                      : 'text-ink-3 opacity-0 hover:bg-white/10 hover:text-red-300 group-hover:opacity-100 focus-visible:opacity-100'
+                      : 'text-ink-3 hover:bg-white/10 hover:text-red-300'
                   }`}
                 >
                   <CloseIcon className="h-3.5 w-3.5" strokeWidth={2.4} />
@@ -119,17 +120,17 @@ function NumRange({
       <p className="mb-2 text-[12.5px] font-semibold text-ink-2">{label}</p>
       <div className="flex items-center gap-2">
         <input
-          type="number" inputMode="numeric" value={min ?? ''}
+          aria-label={`${label} minimum`} type="number" inputMode="numeric" value={min ?? ''}
           placeholder={bounds.lo != null ? String(bounds.lo) : 'Any'}
           onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value), max)}
-          className="focusable h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[13px] tnum text-ink placeholder:text-ink-3"
+          className="focusable h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 text-[13px] tnum text-ink placeholder:text-ink-3"
         />
         <span className="text-[12px] text-ink-3">to</span>
         <input
-          type="number" inputMode="numeric" value={max ?? ''}
+          aria-label={`${label} maximum`} type="number" inputMode="numeric" value={max ?? ''}
           placeholder={bounds.hi != null ? String(bounds.hi) : 'Any'}
           onChange={(e) => onChange(min, e.target.value === '' ? null : Number(e.target.value))}
-          className="focusable h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[13px] tnum text-ink placeholder:text-ink-3"
+          className="focusable h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 text-[13px] tnum text-ink placeholder:text-ink-3"
         />
       </div>
     </div>
@@ -175,7 +176,7 @@ export function FilterBody({
                 values={facets?.continuities ?? []} names={names}
                 selected={f.continuities}
                 onInclude={(s) => setFilters({ ...f, continuities: toggle(f.continuities, s) })}
-                emptyNote="No continuity has been recorded for any series in the catalog yet."
+                emptyNote="No continuity options are available for these results."
               />
             </section>
           </div>
@@ -193,7 +194,7 @@ export function FilterBody({
               ...f, excludeCharacters: toggle(f.excludeCharacters, s),
               characters: f.characters.filter((x) => x !== s),
             })}
-            emptyNote="No character appearances have been recorded in the catalog yet."
+            emptyNote="No character options are available for these results."
           />
         )
       case 'creators':
@@ -209,7 +210,7 @@ export function FilterBody({
               ...f, excludeCreators: toggle(f.excludeCreators, s),
               creators: f.creators.filter((x) => x !== s),
             })}
-            emptyNote="No creator credits have been recorded in the catalog yet."
+            emptyNote="No creator options are available for these results."
           />
         )
       case 'publication':
@@ -221,6 +222,9 @@ export function FilterBody({
                 values={facets?.publishers ?? []} names={names} selected={f.publishers}
                 onInclude={(s) => setFilters({ ...f, publishers: toggle(f.publishers, s) })}
               />
+              {facets?.publishers.length === 60 ? (
+                <p className="px-2 pt-2 text-xs text-ink-3">Showing up to 60 publishers. Search for a title to narrow the list.</p>
+              ) : null}
             </section>
             <div>
               <section>
@@ -261,7 +265,7 @@ export function FilterBody({
                   ...f, excludeGenres: toggle(f.excludeGenres, s),
                   genres: f.genres.filter((x) => x !== s),
                 })}
-                emptyNote="No genres have been recorded in the catalog yet."
+                emptyNote="No genre options are available for these results."
               />
             </section>
             <section>
@@ -269,7 +273,7 @@ export function FilterBody({
               <FacetList
                 values={facets?.themes ?? []} names={names} selected={f.themes}
                 onInclude={(s) => setFilters({ ...f, themes: toggle(f.themes, s) })}
-                emptyNote="No themes have been recorded in the catalog yet."
+                emptyNote="No theme options are available for these results."
               />
             </section>
           </div>
@@ -277,21 +281,27 @@ export function FilterBody({
       case 'experience':
         return (
           <div className="px-2">
-            <Switch
-              checked={f.beginnerOnly} onChange={(v) => setFilters({ ...f, beginnerOnly: v })}
-              label="Beginner friendly"
-              hint="Only series flagged as a reasonable first read."
-            />
-            <Switch
-              checked={f.standaloneOnly} onChange={(v) => setFilters({ ...f, standaloneOnly: v })}
-              label="Self-contained"
-              hint="Readable without having read anything else first."
-            />
-            <Switch
-              checked={f.essentialOnly} onChange={(v) => setFilters({ ...f, essentialOnly: v })}
-              label="Essential only"
-              hint="Series marked essential by a curated journey."
-            />
+            {f.beginnerOnly ? (
+              <Switch
+                checked={f.beginnerOnly} onChange={(v) => setFilters({ ...f, beginnerOnly: v })}
+                label="Beginner friendly"
+                hint="Only series flagged as a reasonable first read."
+              />
+            ) : null}
+            {f.standaloneOnly ? (
+              <Switch
+                checked={f.standaloneOnly} onChange={(v) => setFilters({ ...f, standaloneOnly: v })}
+                label="Self-contained"
+                hint="Readable without having read anything else first."
+              />
+            ) : null}
+            {f.essentialOnly ? (
+              <Switch
+                checked={f.essentialOnly} onChange={(v) => setFilters({ ...f, essentialOnly: v })}
+                label="Essential only"
+                hint="Series marked essential by a curated journey."
+              />
+            ) : null}
             <Switch
               checked={f.hideUnknownDates} onChange={(v) => setFilters({ ...f, hideUnknownDates: v })}
               label="Hide unknown publication dates"
@@ -318,13 +328,12 @@ export function FilterBody({
   }
 
   return (
-    <div className="flex min-h-0 flex-1">
-      {/* category rail */}
-      <nav className="w-[132px] shrink-0 overflow-y-auto border-r border-line py-2 pr-1 sm:w-[168px]">
+    <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+      <nav aria-label="Filter categories" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 sm:w-44 sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r">
         {CATEGORIES.map(({ id, label, Icon }) => (
           <button
-            key={id} type="button" onClick={() => setCategory(id)}
-            className={`focusable flex min-h-[46px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-[12.5px] font-medium leading-tight transition-colors ${
+            key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}
+            className={`focusable flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-2.5 text-left text-[12.5px] font-medium leading-tight transition-colors sm:min-h-[46px] sm:w-full sm:whitespace-normal ${
               category === id ? 'bg-accent/12 text-accent' : 'text-ink-2 hover:bg-white/[0.05]'
             }`}
           >
@@ -333,7 +342,7 @@ export function FilterBody({
           </button>
         ))}
       </nav>
-      <div className="min-w-0 flex-1 overflow-y-auto px-2 py-2">{body()}</div>
+      <div key={category} className="min-w-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4">{body()}</div>
     </div>
   )
 }

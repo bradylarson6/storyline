@@ -35,7 +35,7 @@ export default function Explore() {
     return f
   })
   const [sheetOpen, setSheetOpen] = useState(Boolean(setup))
-  const [category, setCategory] = useLocal<CategoryId>('sl.filterCat', 'universe')
+  const [category, setCategory] = useLocal<CategoryId>('sl.filterCat', 'publication')
   const [page, setPage] = useState(0)
   const [saveOpen, setSaveOpen] = useState(false)
   const [saveName, setSaveName] = useState('')
@@ -63,22 +63,23 @@ export default function Explore() {
 
   const nameMap = names.data ?? new Map<string, string>()
   const total = facets.data?.ranges?.total ?? results.data?.total ?? 0
+  const countPending = facets.loading || results.loading || filters !== debounced
 
   const activeCount = useMemo(() => countActive(filters), [filters])
 
   /* --------- Popular filters: derived from the real catalog only --------- */
   const popular = useMemo(() => {
     const out: { label: string; on: boolean; apply: () => void }[] = []
-    const topUni = facets.data?.universes?.[0]
-    if (topUni) {
+    const marvel = facets.data?.publishers.find((publisher) => publisher.slug === 'marvel')
+    if (marvel || filters.publishers.includes('marvel')) {
       out.push({
-        label: nameMap.get(topUni.slug) ?? topUni.slug,
-        on: filters.universes.includes(topUni.slug),
+        label: nameMap.get('marvel') ?? 'Marvel',
+        on: filters.publishers.includes('marvel'),
         apply: () => setFilters({
           ...filters,
-          universes: filters.universes.includes(topUni.slug)
-            ? filters.universes.filter((x) => x !== topUni.slug)
-            : [...filters.universes, topUni.slug],
+          publishers: filters.publishers.includes('marvel')
+            ? filters.publishers.filter((slug) => slug !== 'marvel')
+            : [...filters.publishers, 'marvel'],
         }),
       })
     }
@@ -95,21 +96,14 @@ export default function Explore() {
         }),
       })
     }
-    out.push({
-      label: '30 issues or fewer',
-      on: filters.issueCountMax === 30,
-      apply: () => setFilters({ ...filters, issueCountMax: filters.issueCountMax === 30 ? null : 30 }),
-    })
-    out.push({
-      label: 'Beginner friendly',
-      on: filters.beginnerOnly,
-      apply: () => setFilters({ ...filters, beginnerOnly: !filters.beginnerOnly }),
-    })
-    out.push({
-      label: 'Self-contained',
-      on: filters.standaloneOnly,
-      apply: () => setFilters({ ...filters, standaloneOnly: !filters.standaloneOnly }),
-    })
+    const ranges = facets.data?.ranges
+    if (filters.issueCountMax === 30 || (ranges?.issueCountMin != null && ranges.issueCountMin <= 30)) {
+      out.push({
+        label: '30 issues or fewer',
+        on: filters.issueCountMax === 30,
+        apply: () => setFilters({ ...filters, issueCountMax: filters.issueCountMax === 30 ? null : 30 }),
+      })
+    }
     return out
   }, [facets.data, filters, nameMap])
 
@@ -169,30 +163,8 @@ export default function Explore() {
   )
 
   return (
-    <div className="animate-rise lg:flex lg:gap-6 lg:px-8 lg:pt-6">
-      {/* --------- persistent filter rail on large screens (iPad+) --------- */}
-      <aside className="sticky top-6 hidden h-[calc(100dvh-6rem)] w-[340px] shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-elev lg:flex xl:w-[380px]">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <p className="text-[14px] font-bold">Filters</p>
-          {activeCount > 0 ? (
-            <button
-              type="button"
-              onClick={() => setFilters({ ...filters, ...clearedFacets() })}
-              className="focusable text-[12.5px] font-semibold text-ink-3 hover:text-ink"
-            >
-              Reset
-            </button>
-          ) : null}
-        </div>
-        {!sheetOpen ? filterPane : <div className="flex-1" />}
-        <div className="border-t border-line p-3">
-          <p className="text-center text-sm text-ink-2">
-            {results.loading ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
-          </p>
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
+    <div className="animate-rise mx-auto w-full max-w-screen-2xl lg:px-8 lg:pt-6">
+      <div className="min-w-0">
         {/* ----------------------------- header ---------------------------- */}
         <header className="px-4 pt-5 md:px-6 lg:px-0 lg:pt-0">
           {setup ? <PageBack fallback="/library" className="mb-1" /> : null}
@@ -291,7 +263,7 @@ export default function Explore() {
               <option value="issues_asc">Shortest run</option>
             </select>
             <span className="ml-auto text-[12.5px] tnum text-ink-3">
-              {results.loading ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
+              {countPending ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
             </span>
           </div>
 
@@ -320,7 +292,7 @@ export default function Explore() {
               body={
                 activeCount > 0
                   ? 'Try removing a filter — exclusions in particular can empty a result set fast.'
-                  : 'The catalog has no series loaded yet.'
+                  : debounced.q.trim() ? 'Try another title or a shorter search.' : 'The catalog has no series loaded yet.'
               }
               action={activeCount > 0
                 ? <Button onClick={() => setFilters({ ...filters, ...clearedFacets() })}>Reset filters</Button>
@@ -378,12 +350,15 @@ export default function Explore() {
               <Button variant="primary" size="lg" onClick={() => { setSheetOpen(false); setSmartOpen(true) }}>Review playlist</Button>
             ) : null}
             <Button variant={setup && canSaveSmart ? 'secondary' : 'primary'} size="lg" onClick={() => setSheetOpen(false)}>
-              Show {total.toLocaleString()} {total === 1 ? 'result' : 'results'}
+              {countPending || facets.error || results.error ? 'Done' : `Show ${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
             </Button>
           </>
         }
       >
-        <div className="-mx-4 -my-4 flex h-[62vh] flex-col">{filterPane}</div>
+        <div className="-mx-4 -my-4 flex h-[min(58dvh,32rem)] flex-col">
+          {facets.error ? <div className="p-4"><ErrorBox error={facets.error} retry={facets.reload} /></div> : null}
+          {facets.data ? filterPane : facets.loading ? <p className="p-4 text-sm text-ink-2" role="status">Loading filters…</p> : null}
+        </div>
       </Sheet>
 
       {/* ------------------------- save preset sheet ----------------------- */}

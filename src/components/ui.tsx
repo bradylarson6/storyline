@@ -229,7 +229,7 @@ export function Checkbox({
   tone?: 'include' | 'exclude'
 }) {
   return (
-    <label className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2 py-[7px] hover:bg-white/[0.04]">
+    <label className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2 py-[7px] hover:bg-white/[0.04] has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-accent">
       <span
         className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors ${
           checked
@@ -247,7 +247,7 @@ export function Checkbox({
         type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}
         className="sr-only"
       />
-      <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink-2">{label}</span>
+      <span className="min-w-0 flex-1 break-words text-[13.5px] leading-snug text-ink-2">{label}</span>
       {count != null ? (
         <span className="shrink-0 text-[11.5px] tabular-nums text-ink-3">{count}</span>
       ) : null}
