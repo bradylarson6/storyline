@@ -1,0 +1,72 @@
+[
+  {
+    "slug": "biography",
+    "name": "Biography",
+    "is_fiction": false
+  },
+  {
+    "slug": "business",
+    "name": "Business",
+    "is_fiction": false
+  },
+  {
+    "slug": "fantasy",
+    "name": "Fantasy",
+    "is_fiction": true
+  },
+  {
+    "slug": "finance",
+    "name": "Finance",
+    "is_fiction": false
+  },
+  {
+    "slug": "history",
+    "name": "History",
+    "is_fiction": false
+  },
+  {
+    "slug": "memoir",
+    "name": "Memoir",
+    "is_fiction": false
+  },
+  {
+    "slug": "mystery",
+    "name": "Mystery",
+    "is_fiction": true
+  },
+  {
+    "slug": "personal-development",
+    "name": "Personal Development",
+    "is_fiction": false
+  },
+  {
+    "slug": "politics",
+    "name": "Politics",
+    "is_fiction": false
+  },
+  {
+    "slug": "psychology",
+    "name": "Psychology",
+    "is_fiction": false
+  },
+  {
+    "slug": "science",
+    "name": "Science",
+    "is_fiction": false
+  },
+  {
+    "slug": "science-fiction",
+    "name": "Science Fiction",
+    "is_fiction": true
+  },
+  {
+    "slug": "superhero",
+    "name": "Superhero",
+    "is_fiction": true
+  },
+  {
+    "slug": "technology",
+    "name": "Technology",
+    "is_fiction": false
+  }
+]

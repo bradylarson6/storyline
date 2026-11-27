@@ -160,13 +160,14 @@ export default function JourneyDetail() {
         {j.cover_url ? (
           <Cover
             src={j.cover_url} title={j.title} slug={j.slug} shape="wide" eager
-            className="journey-artwork journey-header-cover"
+            className="journey-artwork journey-header-cover !rounded-lg"
           />
         ) : null}
         <PageBack fallback={'/journeys'} className="absolute left-4 top-3 z-10 bg-bg/80" />
 
         <div className="min-w-0">
-          <h1 className="max-w-3xl text-[24px] font-extrabold leading-tight tracking-tight sm:text-[30px] lg:text-[38px]">
+          <p className="mb-2 text-xs font-semibold text-ink-2">Journey</p>
+          <h1 className="max-w-3xl story-detail-title font-extrabold">
             {j.title}
           </h1>
           {j.description ? (

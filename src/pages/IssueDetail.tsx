@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { PageBack } from '@/components/PageBack'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useAsync } from '@/hooks/useAsync'
@@ -5,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useProgress } from '@/hooks/useProgress'
 import { supabase } from '@/lib/supabase'
 import * as db from '@/lib/db'
-import { Cover, Button, Empty, ErrorBox, useToast } from '@/components/ui'
+import { Cover, Button, Empty, ErrorBox, Unknown, useToast } from '@/components/ui'
 import { CheckIcon, ListIcon, ChevronIcon } from '@/components/Icons'
 import { fmtDate } from '@/lib/format'
 import type { DatePrecision } from '@/types/db'
@@ -26,6 +27,29 @@ export default function IssueDetail() {
   }, [id])
 
   const cites = useAsync(async () => (id ? db.getCitations('issue', id) : []), [id])
+
+  // Metron carries credits only on its issue *detail* endpoint, so they are
+  // pulled the first time somebody opens the issue rather than harvested for
+  // the whole catalog. A fetch failure is non-fatal -- the page still renders,
+  // it just cannot say who made this issue.
+  const credits = useAsync(async () => {
+    if (!id) return { rows: [] as CreditRow[], failed: false }
+    const have = await db.getIssueCredits(id)
+    if (have.length > 0) return { rows: have, failed: false }
+    try {
+      const { error } = await supabase.functions.invoke('fetch-series-issues', { body: { issueId: id } })
+      if (error) {
+        console.warn('on-demand issue credit fetch failed', error)
+        return { rows: have, failed: true }
+      }
+    } catch (e) {
+      console.warn('on-demand issue credit fetch failed', e)
+      return { rows: have, failed: true }
+    }
+    return { rows: await db.getIssueCredits(id), failed: false }
+  }, [id])
+
+  const [showAllCovers, setShowAllCovers] = useState(false)
   const prog = useProgress(user?.id ?? null, id ? [id] : [])
 
   if (issue.loading) {
@@ -36,6 +60,7 @@ export default function IssueDetail() {
 
   const i = issue.data
   const done = prog.isDone(id)
+  const creditGroups = groupCredits(credits.data?.rows ?? [])
 
   return (
     <div className="animate-rise mx-auto max-w-5xl px-4 pb-12 pt-5 md:px-6 lg:px-8">
@@ -86,6 +111,54 @@ export default function IssueDetail() {
         </div>
       </div>
 
+      <section className="mt-7 max-w-2xl">
+        <h2 className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-ink-3">Credits</h2>
+        {credits.loading ? (
+          <div className="flex flex-wrap gap-1.5">
+            {Array.from({ length: 4 }).map((_, n) => (
+              <div key={n} className="skeleton h-[30px] w-28 rounded-full" />
+            ))}
+          </div>
+        ) : creditGroups.length ? (
+          <div className="flex flex-col gap-2.5">
+            {creditGroups.map((g) => {
+              const collapsed =
+                g.role === 'cover_artist' && !showAllCovers && g.people.length > COVER_PREVIEW
+              const people = collapsed ? g.people.slice(0, COVER_PREVIEW) : g.people
+              return (
+                <div key={g.role} className="flex flex-wrap gap-x-2 gap-y-1.5 sm:flex-nowrap">
+                  <span className="w-full shrink-0 text-[12px] text-ink-3 sm:w-28 sm:pt-[7px]">
+                    {roleLabel(g.role, g.people.length)}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {people.map((p) => (
+                      <Link
+                        key={p.slug} to={`/explore?creator=${p.slug}`}
+                        className="focusable rounded-full border border-line-hi bg-surface px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-surface-hi hover:text-ink"
+                      >
+                        {p.name}
+                      </Link>
+                    ))}
+                    {collapsed ? (
+                      <button
+                        type="button" onClick={() => setShowAllCovers(true)}
+                        className="focusable rounded-full border border-line-hi px-3 py-1.5 text-[12.5px] text-ink-3 hover:bg-surface-hi hover:text-ink"
+                      >
+                        +{g.people.length - COVER_PREVIEW} more
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        ) : credits.data?.failed ? (
+          <Unknown>Credits could not be loaded right now.</Unknown>
+        ) : (
+          <Unknown>No credits recorded.</Unknown>
+        )}
+      </section>
+
       <Link to="/import" className="focusable mt-5 flex min-h-16 items-center gap-3 rounded-lg border border-line px-4 py-3 hover:bg-surface">
         <ListIcon className="h-5 w-5 shrink-0 text-accent" />
         <span className="min-w-0 flex-1">
@@ -112,4 +185,62 @@ export default function IssueDetail() {
       </section> : null}
     </div>
   )
+}
+
+/* -------------------------------- Credits -------------------------------- */
+
+type CreditRow = { role: string; creators: { slug: string; name: string } | null }
+
+/** How many cover artists to show before collapsing; a single issue often has ten. */
+const COVER_PREVIEW = 3
+
+/**
+ * Reading order of roles: who wrote and drew this comes first, because that is
+ * the question the section answers. Cover artists go last -- there are usually
+ * many of them and they are the least load-bearing credit on the page.
+ */
+const ROLE_ORDER = [
+  'writer', 'author', 'artist', 'penciller', 'inker', 'colorist',
+  'letterer', 'translator', 'narrator', 'editor', 'cover_artist',
+]
+
+const ROLE_LABEL: Record<string, [string, string]> = {
+  writer: ['Writer', 'Writers'],
+  author: ['Author', 'Authors'],
+  artist: ['Artist', 'Artists'],
+  penciller: ['Penciller', 'Pencillers'],
+  inker: ['Inker', 'Inkers'],
+  colorist: ['Colorist', 'Colorists'],
+  letterer: ['Letterer', 'Letterers'],
+  translator: ['Translator', 'Translators'],
+  narrator: ['Narrator', 'Narrators'],
+  editor: ['Editor', 'Editors'],
+  cover_artist: ['Cover artist', 'Cover artists'],
+}
+
+function roleLabel(role: string, n: number): string {
+  const pair = ROLE_LABEL[role]
+  if (pair) return n === 1 ? pair[0] : pair[1]
+  const plain = role.replace(/_/g, ' ')
+  return plain.charAt(0).toUpperCase() + plain.slice(1)
+}
+
+function groupCredits(rows: CreditRow[]): { role: string; people: { slug: string; name: string }[] }[] {
+  const by = new Map<string, { slug: string; name: string }[]>()
+  for (const r of rows) {
+    if (!r.creators) continue
+    const g = by.get(r.role)
+    if (g) g.push(r.creators)
+    else by.set(r.role, [r.creators])
+  }
+  const rank = (role: string) => {
+    const n = ROLE_ORDER.indexOf(role)
+    return n < 0 ? ROLE_ORDER.length : n
+  }
+  return [...by.entries()]
+    .map(([role, people]) => ({
+      role,
+      people: people.slice().sort((a, b) => a.name.localeCompare(b.name)),
+    }))
+    .sort((a, b) => rank(a.role) - rank(b.role))
 }

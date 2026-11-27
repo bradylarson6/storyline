@@ -285,7 +285,7 @@ export function JourneyOrder({
                     : 'border-transparent'
                 }`}
               >
-                <div className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.04]">
+                <div className="flex min-h-16 items-center gap-2 px-3 py-2 hover:bg-white/[0.04] sm:gap-3">
                   {canReorder && (
                     <span
                       role="button"
@@ -317,7 +317,7 @@ export function JourneyOrder({
                     <ChevronIcon className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
                   </button>
 
-                  <div className="w-[42px] shrink-0">
+                  <div className="w-10 shrink-0 sm:w-11">
                     {g.slug
                       ? <Link to={`/series/${g.slug}`} className="focusable block">
                           <Cover src={g.cover} title={g.label} slug={g.key} />
@@ -326,7 +326,7 @@ export function JourneyOrder({
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] font-semibold text-ink">{g.label}</p>
+                    <p className="line-clamp-2 text-sm font-semibold text-ink">{g.label}</p>
                     <div className="mt-1 flex items-center gap-2">
                       <span className="shrink-0 text-[12px] text-ink-3">
                         {plural(g.entries.length, 'issue')}
@@ -400,7 +400,7 @@ function EntryRow({
     : series ? `/series/${series.slug as string}` : '#'
 
   return (
-    <li className="group flex items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-white/[0.04]">
+    <li className="group flex min-h-12 items-center gap-2 rounded-lg px-2 py-1.5 sm:gap-3 hover:bg-white/[0.04]">
       <span className="w-6 shrink-0 text-right text-[12px] font-bold tabular-nums text-ink-3">{n}</span>
       <Link to={to} className="focusable min-w-0 flex-1">
         <p className={`truncate text-[13px] ${done ? 'text-ink-3 line-through' : 'text-ink'}`}>

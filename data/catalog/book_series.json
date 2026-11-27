@@ -1,0 +1,53 @@
+[
+  {
+    "slug": "the-lord-of-the-rings",
+    "name": "The Lord of the Rings",
+    "media": "book",
+    "universe": null,
+    "continuity": null,
+    "status": "completed",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "issue_count": null
+  },
+  {
+    "slug": "the-thrawn-trilogy",
+    "name": "The Thrawn Trilogy",
+    "media": "book",
+    "universe": "star-wars",
+    "continuity": "legends",
+    "status": "completed",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "issue_count": null
+  },
+  {
+    "slug": "thrawn-canon",
+    "name": "Thrawn",
+    "media": "book",
+    "universe": "star-wars",
+    "continuity": "canon",
+    "status": "completed",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified",
+    "issue_count": null
+  }
+]

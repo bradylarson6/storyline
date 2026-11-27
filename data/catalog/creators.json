@@ -1,0 +1,457 @@
+[
+  {
+    "slug": "alan-moore",
+    "name": "Alan Moore",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL440715A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "andy-weir",
+    "name": "Andy Weir",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL7234434A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "benjamin-graham",
+    "name": "Benjamin Graham",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL69672A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "brandon-sanderson",
+    "name": "Brandon Sanderson",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL1394865A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "burton-gordon-malkiel",
+    "name": "Burton Gordon Malkiel",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL240888A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "cal-newport",
+    "name": "Cal Newport",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL2853212A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "charles-soule",
+    "name": "Charles Soule",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL7485803A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "chuck-wendig",
+    "name": "Chuck Wendig",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL3110460A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "claudia-gray",
+    "name": "Claudia Gray",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL3352909A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "daniel-kahneman",
+    "name": "Daniel Kahneman",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL2066695A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "david-mccullough",
+    "name": "David McCullough",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL2652669A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "doris-kearns-goodwin",
+    "name": "Doris Kearns Goodwin",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL222155A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "drew-karpyshyn",
+    "name": "Drew Karpyshyn",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL1385539A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "eric-ries",
+    "name": "Eric Ries",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL2879574A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "frank-herbert",
+    "name": "Frank Herbert",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL79034A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "george-r-r-martin",
+    "name": "George R. R. Martin",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL234664A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "j-r-r-tolkien",
+    "name": "J.R.R. Tolkien",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL26320A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "james-c-collins",
+    "name": "James C. Collins",
+    "sort_name": "Collins, James C.",
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL581744A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "james-clear",
+    "name": "James Clear",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL7422948A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "jared-diamond",
+    "name": "Jared Diamond",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL540031A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "laura-hillenbrand",
+    "name": "Laura Hillenbrand",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL1480103A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "mary-beard",
+    "name": "Mary Beard",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL39017A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "matthew-woodring-stover",
+    "name": "Matthew Woodring Stover",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL399295A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "morgan-housel",
+    "name": "Morgan Housel",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL8276761A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "orson-scott-card",
+    "name": "Orson Scott Card",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL25161A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "patrick-rothfuss",
+    "name": "Patrick Rothfuss",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL2830895A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "peter-a-thiel",
+    "name": "Peter A. Thiel",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL2976628A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "phil-knight",
+    "name": "Phil Knight",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL6787957A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "sean-howe",
+    "name": "Sean Howe",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL2675318A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "stephen-r-covey",
+    "name": "Stephen R. Covey",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL383159A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "thomas-j-stanley",
+    "name": "Thomas J. Stanley",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL238956A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "timothy-zahn",
+    "name": "Timothy Zahn",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL3315835A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "walter-isaacson",
+    "name": "Walter Isaacson",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL832299A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "william-gibson",
+    "name": "William Gibson",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL26283A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  },
+  {
+    "slug": "yuval-noah-harari",
+    "name": "Yuval Noah Harari",
+    "sort_name": null,
+    "sources": [
+      {
+        "name": "Open Library",
+        "url": "https://openlibrary.org/authors/OL3778242A",
+        "retrieved": "2026-11-26"
+      }
+    ],
+    "confidence": "verified"
+  }
+]

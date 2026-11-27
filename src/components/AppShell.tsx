@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, matchPath, useLocation } from 'react-router-dom'
 import {
   HomeIcon, CompassIcon, RouteIcon, LibraryIcon, SearchIcon, UserIcon,
 } from './Icons'
@@ -18,11 +18,11 @@ const NAV = [
 function Wordmark({ className = '' }: { className?: string }) {
   return (
     <Link to="/" className={`focusable flex items-center gap-2 ${className}`}>
-      <svg viewBox="0 0 24 24" className="h-[22px] w-[22px] shrink-0" aria-hidden>
+      <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden>
         <path d="M4 17.5 10 5h2.6l-6 12.5z" fill="var(--accent)" />
         <path d="M10.5 17.5 16.5 5H19l-6 12.5z" fill="var(--accent)" opacity=".55" />
       </svg>
-      <span className="text-[17px] font-extrabold tracking-tight">Storyline</span>
+      <span className="text-[19px] font-extrabold tracking-tight">Storyline</span>
     </Link>
   )
 }
@@ -36,6 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
   const loc = useLocation()
   const [searchOpen, setSearchOpen] = useState(false)
+  const inLibrary = /^\/(?:playlist\/|library-preview(?:\/|$))/.test(loc.pathname)
 
   // Global search is reachable from anywhere, including by keyboard.
   useEffect(() => {
@@ -59,7 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh md:flex">
       {/* ---------------------------- sidebar (md+) ------------------------- */}
-      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-line bg-elev/60 px-3 py-5 md:flex lg:w-[256px]">
+      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-line bg-elev/50 px-3 py-5 md:flex lg:w-[232px]">
         <Wordmark className="mb-6 px-2" />
         <button
           type="button"
@@ -71,19 +72,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <kbd className="rounded border border-line px-1.5 py-0.5 text-[10px] font-semibold text-ink-3">⌘K</kbd>
         </button>
 
-        <nav className="flex flex-col gap-0.5">
-          {NAV.map(({ to, label, Icon, end }) => (
-            <NavLink
-              key={to} to={to} end={end}
-              className={({ isActive }) =>
-                `focusable flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[14px] font-semibold transition-colors ${
-                  isActive ? 'bg-accent/12 text-accent' : 'text-ink-2 hover:bg-white/[0.05] hover:text-ink'
-                }`}
-            >
-              <Icon className="h-[21px] w-[21px]" />
-              {label}
-            </NavLink>
-          ))}
+        <nav aria-label="Main navigation" className="flex flex-col gap-1">
+          {NAV.map(({ to, label, Icon, end }) => {
+            const active = Boolean(matchPath({ path: to, end }, loc.pathname)) || (to === '/library' && inLibrary)
+            return (
+              <Link key={to} to={to} aria-current={active ? 'page' : undefined}
+                className={`focusable flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-[14px] font-semibold transition-colors ${active ? 'shell-nav-active text-ink' : 'text-ink-2 hover:bg-white/[0.05] hover:text-ink'}`}>
+                <Icon className="h-[21px] w-[21px]" />
+                {label}
+              </Link>
+            )
+          })}
         </nav>
 
         {pinned.data && pinned.data.length > 0 ? (
@@ -137,26 +136,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* --------------------------- bottom nav (phone) --------------------- */}
       <nav
+        aria-label="Main navigation"
         className="glass fixed inset-x-0 bottom-0 z-50 border-t border-line md:hidden"
         style={{ paddingBottom: 'var(--safe-b)' }}
       >
         <div className="flex h-[58px] items-stretch">
-          {NAV.map(({ to, label, Icon, end }) => (
-            <NavLink
-              key={to} to={to} end={end}
-              className={({ isActive }) =>
-                `focusable flex flex-1 flex-col items-center justify-center gap-[3px] transition-colors ${
-                  isActive ? 'text-accent' : 'text-ink-3'
-                }`}
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
-                  <span className="text-[10.5px] font-semibold tracking-tight">{label}</span>
-                </>
-              )}
-            </NavLink>
-          ))}
+          {NAV.map(({ to, label, Icon, end }) => {
+            const active = Boolean(matchPath({ path: to, end }, loc.pathname)) || (to === '/library' && inLibrary)
+            return (
+              <Link key={to} to={to} aria-current={active ? 'page' : undefined}
+                className={`focusable relative flex flex-1 flex-col items-center justify-center gap-[3px] transition-colors ${active ? 'shell-tab-active text-ink' : 'text-ink-2'}`}>
+                <Icon className="h-[21px] w-[21px]" strokeWidth={active ? 2.2 : 1.8} />
+                <span className="text-[10.5px] font-semibold tracking-tight">{label}</span>
+              </Link>
+            )
+          })}
         </div>
       </nav>
 

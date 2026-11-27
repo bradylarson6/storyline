@@ -14,6 +14,7 @@ import PlaylistDetail from '@/pages/PlaylistDetail'
 import SeriesDetail from '@/pages/SeriesDetail'
 import IssueDetail from '@/pages/IssueDetail'
 import CharacterDetail from '@/pages/CharacterDetail'
+import BookDetail from '@/pages/BookDetail'
 import ArcDetail from '@/pages/ArcDetail'
 import Settings from '@/pages/Settings'
 import ImportOrder from '@/pages/ImportOrder'
@@ -70,6 +71,7 @@ export default function App() {
                 <Route path="/series/:slug" element={<SeriesDetail />} />
                 <Route path="/issue/:id" element={<IssueDetail />} />
                 <Route path="/character/:slug" element={<CharacterDetail />} />
+                <Route path="/book/:key" element={<BookDetail />} />
                 <Route path="/arc/:slug" element={<ArcDetail />} />
                 <Route path="/history" element={<RequireAuth><ReadHistory /></RequireAuth>} />
                 <Route path="/library" element={<RequireAuth><Library /></RequireAuth>} />
