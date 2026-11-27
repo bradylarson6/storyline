@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useAsync, useDebounced } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import * as db from '@/lib/db'
+import * as books from '@/lib/books'
 import type { SearchHit } from '@/types/db'
 import { SearchIcon, CloseIcon, SpinnerIcon } from './Icons'
-import { Empty } from './ui'
+import { Empty, useToast } from './ui'
 
 const GROUPS: { kind: SearchHit['kind']; label: string }[] = [
   { kind: 'series', label: 'Series' },
@@ -22,6 +23,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
   const [q, setQ] = useState('')
   const dq = useDebounced(q, 200)
   const nav = useNavigate()
+  const toast = useToast()
   const { user } = useAuth()
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -51,6 +53,22 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
     [open, user?.id],
   )
 
+  /* ---------------------- books, fetched on demand ---------------------- */
+  // The comics catalog is pre-harvested because Metron needs credentials and
+  // a 20/minute budget. Open Library needs neither, so there is no reason to
+  // pre-load thousands of books nobody asked for: a title enters the catalog
+  // when someone searches for it. Candidates are unverified and unstored --
+  // the checks run on the one that gets picked.
+  const [olOpen, setOlOpen] = useState(false)
+  const [importing, setImporting] = useState<string | null>(null)
+
+  const ol = useAsync<books.OpenLibraryCandidate[]>(
+    async () => (olOpen && dq.trim().length >= 2 ? books.lookupOpenLibrary(dq) : []),
+    [olOpen, dq],
+  )
+
+  useEffect(() => { setOlOpen(false) }, [dq])
+
   const grouped = useMemo(() => {
     const m = new Map<string, SearchHit[]>()
     for (const h of hits.data ?? []) {
@@ -62,6 +80,23 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
   }, [hits.data])
 
   if (!open) return null
+
+  async function pickBook(c: books.OpenLibraryCandidate) {
+    if (c.slug) { onClose(); nav(`/book/${c.slug}`); return }
+    setImporting(c.workKey)
+    try {
+      const slug = await books.importBook(c.workKey)
+      onClose()
+      nav(`/book/${slug}`)
+    } catch (e) {
+      // A failed check is a refusal, not a glitch: a wrong ISBN would render
+      // a stranger's book, so say which check said no rather than storing
+      // the record anyway.
+      toast.push(e instanceof Error ? e.message : 'Could not add that book', 'err')
+    } finally {
+      setImporting(null)
+    }
+  }
 
   const go = (h: SearchHit) => {
     if (user) void db.recordSearch(user.id, dq).catch(() => {})
@@ -133,7 +168,21 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
         ) : hits.error ? (
           <p className="px-6 py-10 text-center text-[13.5px] text-red-300">{hits.error}</p>
         ) : !hits.loading && (hits.data?.length ?? 0) === 0 ? (
-          <Empty title="No matches" body={`Nothing in the catalog matches “${dq}”.`} />
+          <div className="px-2 py-3 md:px-4">
+            <Empty title="No matches" body={`Nothing in the catalog matches “${dq}”.`} />
+
+            {/* ------------------- books from Open Library ------------------ */}
+            <OpenLibrarySection
+              open={olOpen}
+              onOpen={() => setOlOpen(true)}
+              loading={ol.loading}
+              error={ol.error}
+              results={ol.data ?? []}
+              importing={importing}
+              onPick={pickBook}
+              localBookCount={grouped.get('book')?.length ?? 0}
+            />
+          </div>
         ) : (
           <div className="px-2 py-3 md:px-4">
             {GROUPS.map(({ kind, label }) => {
@@ -160,9 +209,102 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                 </section>
               )
             })}
+
+            {/* ------------------- books from Open Library ------------------ */}
+            <OpenLibrarySection
+              open={olOpen}
+              onOpen={() => setOlOpen(true)}
+              loading={ol.loading}
+              error={ol.error}
+              results={ol.data ?? []}
+              importing={importing}
+              onPick={pickBook}
+              localBookCount={grouped.get('book')?.length ?? 0}
+            />
           </div>
         )}
       </div>
     </div>
+  )
+}
+
+/**
+ * Books we do not have yet.
+ *
+ * Shown as an explicit affordance rather than fired automatically on every
+ * keystroke: Open Library asks anonymous clients for one request a second,
+ * and a reader searching "darth vader" wants the comics, not a round trip to
+ * a book provider. Verification happens when a candidate is picked, which is
+ * why the row says what it is about to do.
+ */
+function OpenLibrarySection({
+  open, onOpen, loading, error, results, importing, onPick, localBookCount,
+}: {
+  open: boolean
+  onOpen: () => void
+  loading: boolean
+  error: string | null
+  results: books.OpenLibraryCandidate[]
+  importing: string | null
+  onPick: (c: books.OpenLibraryCandidate) => void
+  localBookCount: number
+}) {
+  if (!open) {
+    return (
+      <button
+        type="button" onClick={onOpen}
+        className="focusable flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13.5px] text-ink-2 hover:bg-white/[0.05]"
+      >
+        <SearchIcon className="h-4 w-4 shrink-0 text-ink-3" />
+        <span>
+          {localBookCount ? 'Look for more books' : 'Look for books'} on Open Library
+        </span>
+      </button>
+    )
+  }
+
+  return (
+    <section className="mb-4">
+      <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-3">
+        Books on Open Library
+      </p>
+      {loading ? (
+        <p className="flex items-center gap-2 px-3 py-2 text-[13px] text-ink-3">
+          <SpinnerIcon className="h-4 w-4" /> Searching Open Library…
+        </p>
+      ) : error ? (
+        <p className="px-3 py-2 text-[13px] text-red-300">{error}</p>
+      ) : results.length === 0 ? (
+        <p className="px-3 py-2 text-[13px] text-ink-3">Open Library has nothing for that either.</p>
+      ) : (
+        <>
+          {results.map((c) => (
+            <button
+              key={c.workKey} type="button"
+              disabled={importing !== null}
+              onClick={() => onPick(c)}
+              className="focusable flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-white/[0.05] disabled:opacity-50"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14.5px] font-semibold text-ink">{c.title}</span>
+                <span className="block truncate text-[12.5px] text-ink-3">
+                  {c.author ?? 'Author unknown'}
+                  {c.year ? ` · ${c.year}` : ''}
+                  {c.slug ? ' · already in your catalog' : ''}
+                </span>
+              </span>
+              {importing === c.workKey ? (
+                <SpinnerIcon className="h-4 w-4 shrink-0 text-ink-3" />
+              ) : null}
+            </button>
+          ))}
+          <p className="px-3 pt-1.5 text-[11.5px] leading-relaxed text-ink-3">
+            Picking one checks that its ISBN really resolves to that book and that the
+            cover exists, then adds it. Open Library allows one request a second, so
+            that takes ten seconds or so. A book failing either check is not added.
+          </p>
+        </>
+      )}
+    </section>
   )
 }

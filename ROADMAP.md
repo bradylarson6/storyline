@@ -99,6 +99,15 @@ Last updated: 2026-11-26
   count and ISBN. A book can be added to a playlist and marked read, and
   because `reading_progress` is keyed on the book rather than an edition, one
   reading position covers the hardcover and the audiobook alike.
+- **Books arrive on demand.** Searching for a book Storyline does not have
+  offers "Look for books on Open Library"; picking a result runs the same
+  three verification gates the seed uses and stores it, or refuses and says
+  which check said no. The comics catalog is pre-harvested because Metron
+  needs credentials and a 20/minute budget — Open Library needs neither, so
+  there is no reason to pre-load thousands of titles nobody asked for. An
+  on-demand book carries no description and no genres: those are written by
+  hand for seeded books, and Open Library's are contributor-written and not
+  ours to reproduce. `supabase/functions/fetch-books`.
 - A multi-volume book series is a `series` row with `media = 'book'`: its page
   lists volumes instead of issues and never calls Metron, which has nothing for
   prose and a 20 request/minute budget worth protecting.
