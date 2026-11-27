@@ -82,6 +82,7 @@ export default function PlaylistDetail() {
   const coverRows = (rows.data ?? []).filter((row) => row.r_cover_url)
   const artwork = [...new Set([p.cover_url, ...coverRows.map((row) => row.r_cover_url)].filter(Boolean) as string[])].slice(0, 3)
   const sectionLabel = p.kind === 'manual' ? 'Playlist' : p.kind === 'smart' ? 'Smart playlist' : 'Hybrid playlist'
+  const libraryPath = p.folder_id ? `/library?folder=${encodeURIComponent(p.folder_id)}` : '/library'
   const nextLabel = nextIssue?.r_number
     ? `${nextIssue.r_series_name ?? 'Issue'} #${nextIssue.r_number}`
     : nextIssue?.r_title
@@ -98,23 +99,9 @@ export default function PlaylistDetail() {
   }
 
   return (
-    <div className="animate-rise px-4 pt-4 md:px-6 lg:px-8">
-      {p.folder_id ? (
-        <Link to={`/library?folder=${encodeURIComponent(p.folder_id)}`} className="focusable mb-3 inline-flex min-h-9 items-center gap-1 text-sm text-ink-2 hover:text-ink">
-          Back to folder
-        </Link>
-      ) : null}
-      <div className="flex items-start gap-2">
-        <PageBack fallback={p.folder_id ? `/library?folder=${encodeURIComponent(p.folder_id)}` : '/library'} className="mb-3" />
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[23px] font-extrabold tracking-tight">{p.name}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {p.kind !== 'manual' ? <Tag>{p.kind}</Tag> : null}
-            <span className="text-[12.5px] tnum text-ink-3">
-              {total ? `${done} of ${total}` : 'Empty'}
-            </span>
-          </div>
-        </div>
+    <div className="animate-rise mx-auto max-w-6xl px-4 pt-3 md:px-6 lg:px-9 lg:pt-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <PageBack fallback={libraryPath} />
         <IconButton label="Delete playlist" onClick={() => setConfirmDelete(true)}>
           <TrashIcon className="h-[18px] w-[18px]" />
         </IconButton>
