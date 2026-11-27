@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAsync, useDebounced } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
@@ -22,23 +22,26 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
   const dq = useDebounced(q, 200)
   const nav = useNavigate()
   const { user } = useAuth()
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    if (open) {
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!open || !dialog) {
       setQ('')
-      requestAnimationFrame(() => inputRef.current?.focus())
-      const prev = document.body.style.overflow
-      document.body.style.overflow = 'hidden'
-      return () => { document.body.style.overflow = prev }
+      return
+    }
+    const trigger = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    dialog.showModal()
+    inputRef.current?.focus({ preventScroll: true })
+    document.body.style.overflow = 'hidden'
+    return () => {
+      dialog.close()
+      document.body.style.overflow = previousOverflow
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
     }
   }, [open])
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    if (open) document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, onClose])
 
   const hits = useAsync<SearchHit[]>(
     async () => (dq.trim().length < 2 ? [] : db.globalSearch(dq, 60, { comicsOnly: true })),
@@ -77,17 +80,25 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
   }
 
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-bg/95 backdrop-blur-xl animate-[fade_.14s_ease-out]">
-      <div className="flex items-center gap-2 border-b border-line px-3 pt-safe md:px-6">
+    <dialog
+      ref={dialogRef}
+      aria-label="Search Storyline"
+      onCancel={(event) => { event.preventDefault(); onClose() }}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-bg text-ink open:flex backdrop:bg-black/65 md:inset-x-0 md:bottom-auto md:top-[calc(var(--safe-t)+1.5rem)] md:mx-auto md:h-auto md:max-h-[min(32rem,65dvh)] md:w-[calc(100%-3rem)] md:max-w-xl md:rounded-2xl md:border md:border-line-hi md:bg-elev md:shadow-lift"
+    >
+      <div className="flex shrink-0 items-center gap-2 border-b border-line px-3 pb-3 pt-safe md:p-4">
         <div className="relative flex-1">
           <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-3" />
           <input
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            aria-label="Search catalog"
             placeholder="Search comics, characters, creators…"
+            inputMode="search"
+            enterKeyHint="search"
             autoComplete="off" autoCorrect="off" spellCheck={false}
-            className="focusable h-[52px] w-full rounded-xl bg-transparent pl-11 pr-3 text-[16px] text-ink placeholder:text-ink-3"
+            className="focusable h-[52px] w-full rounded-xl border border-line-hi bg-surface pl-11 pr-9 text-[16px] text-ink placeholder:text-ink-3"
           />
           {hits.loading && dq.trim().length >= 2 ? (
             <SpinnerIcon className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
@@ -102,9 +113,9 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(var(--safe-b)+16px)]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(var(--safe-b)+16px)] md:pb-2">
         {dq.trim().length < 2 ? (
-          <div className="px-4 py-6 md:px-6">
+          <div className="px-4 py-5 md:px-5">
             {recents.data && recents.data.length > 0 ? (
               <>
                 <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-3">Recent</p>
@@ -120,17 +131,26 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                 </div>
               </>
             ) : (
-              <p className="py-10 text-center text-[13.5px] text-ink-3">
-                Search series, issues, characters, creators and your own playlists.
-                <br />
-                Try <span className="text-ink-2">“new avengers 31”</span> or{' '}
-                <span className="text-ink-2">“anakin”</span>.
-              </p>
+              <div>
+                <p className="mb-2 text-sm text-ink-2">Try a title, issue number, or character.</p>
+                <div className="flex flex-wrap gap-2">
+                  {['Darth Vader', 'New Avengers 31', 'Anakin'].map((example) => (
+                    <button
+                      key={example} type="button" onClick={() => setQ(example)}
+                      className="focusable min-h-11 rounded-lg border border-line-hi bg-surface px-3 text-sm text-ink hover:bg-surface-hi"
+                    >
+                      {example}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
+        ) : q !== dq || hits.loading ? (
+          <p role="status" className="px-5 py-5 text-sm text-ink-2">Searching…</p>
         ) : hits.error ? (
           <p className="px-6 py-10 text-center text-[13.5px] text-red-300">{hits.error}</p>
-        ) : !hits.loading && (hits.data?.length ?? 0) === 0 ? (
+        ) : (hits.data?.length ?? 0) === 0 ? (
           <Empty title="No matches" body={`Nothing in the catalog matches “${dq}”.`} />
         ) : (
           <div className="px-2 py-3 md:px-4">
@@ -161,6 +181,6 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   )
 }
