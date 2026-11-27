@@ -8,10 +8,22 @@ import type {
 /* Catalog reads. All public-read under RLS.                          */
 /* ------------------------------------------------------------------ */
 
-export async function globalSearch(q: string, limit = 40): Promise<SearchHit[]> {
+export async function globalSearch(
+  q: string, limit = 40, { comicsOnly = false } = {},
+): Promise<SearchHit[]> {
   const { data, error } = await supabase.rpc('search_catalog', { q, limit_n: limit })
   if (error) throw error
-  return (data ?? []) as SearchHit[]
+  const hits = (data ?? []) as SearchHit[]
+  if (!comicsOnly) return hits
+
+  const seriesIds = hits.filter((hit) => hit.kind === 'series').map((hit) => hit.id)
+  if (!seriesIds.length) return hits.filter((hit) => hit.kind !== 'book')
+
+  const { data: series, error: seriesError } = await supabase.from('series')
+    .select('id').in('id', seriesIds).eq('media', 'comic')
+  if (seriesError) throw seriesError
+  const comicIds = new Set(series.map(({ id }) => id))
+  return hits.filter((hit) => hit.kind !== 'book' && (hit.kind !== 'series' || comicIds.has(hit.id)))
 }
 
 export interface ExploreRow {

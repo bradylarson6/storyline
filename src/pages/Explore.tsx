@@ -5,7 +5,7 @@ import { useAsync, useDebounced, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import * as db from '@/lib/db'
 import { emptyFilters } from '@/types/db'
-import type { FilterState, MediaKind, RuleGroup } from '@/types/db'
+import type { FilterState, RuleGroup } from '@/types/db'
 import {
   Button, Chip, Empty, Sheet, ErrorBox, CoverSkeleton, useToast, Tag,
 } from '@/components/ui'
@@ -13,7 +13,6 @@ import { SeriesCard } from '@/components/catalog'
 import { FilterBody, ActiveChips, clearedFacets } from '@/components/FilterPanel'
 import type { CategoryId } from '@/components/FilterPanel'
 import { FilterIcon, SearchIcon, SparkIcon, CheckIcon } from '@/components/Icons'
-import { mediaLabel } from '@/lib/format'
 
 const PAGE = 48
 
@@ -35,7 +34,7 @@ export default function Explore() {
     return f
   })
   const [sheetOpen, setSheetOpen] = useState(Boolean(setup))
-  const [category, setCategory] = useLocal<CategoryId>('sl.filterCat', 'universe')
+  const [category, setCategory] = useLocal<CategoryId>('sl.filterCat', 'publication')
   const [page, setPage] = useState(0)
   const [saveOpen, setSaveOpen] = useState(false)
   const [saveName, setSaveName] = useState('')
@@ -57,28 +56,34 @@ export default function Explore() {
   }, [debounced.q])
 
   const names = useAsync(() => db.lookupNames(), [])
-  const facets = useAsync(() => db.exploreFacets(debounced), [key])
-  const results = useAsync(() => db.exploreSeries(debounced, PAGE, page * PAGE), [key, page])
+  const facets = useAsync(() => db.exploreFacets({ ...debounced, media: ['comic'] }), [key])
+  const results = useAsync(() => db.exploreSeries({ ...debounced, media: ['comic'] }, PAGE, page * PAGE), [key, page])
   const saved = useAsync(async () => (user ? db.listSavedFilters() : []), [user?.id])
+
+  const comicPresets = (saved.data ?? []).filter(({ definition }) => {
+    const media = (definition as FilterState).media
+    return !media?.length || media.includes('comic')
+  })
 
   const nameMap = names.data ?? new Map<string, string>()
   const total = facets.data?.ranges?.total ?? results.data?.total ?? 0
+  const countPending = facets.loading || results.loading || filters !== debounced
 
   const activeCount = useMemo(() => countActive(filters), [filters])
 
   /* --------- Popular filters: derived from the real catalog only --------- */
   const popular = useMemo(() => {
     const out: { label: string; on: boolean; apply: () => void }[] = []
-    const topUni = facets.data?.universes?.[0]
-    if (topUni) {
+    const marvel = facets.data?.publishers.find((publisher) => publisher.slug === 'marvel')
+    if (marvel || filters.publishers.includes('marvel')) {
       out.push({
-        label: nameMap.get(topUni.slug) ?? topUni.slug,
-        on: filters.universes.includes(topUni.slug),
+        label: nameMap.get('marvel') ?? 'Marvel',
+        on: filters.publishers.includes('marvel'),
         apply: () => setFilters({
           ...filters,
-          universes: filters.universes.includes(topUni.slug)
-            ? filters.universes.filter((x) => x !== topUni.slug)
-            : [...filters.universes, topUni.slug],
+          publishers: filters.publishers.includes('marvel')
+            ? filters.publishers.filter((slug) => slug !== 'marvel')
+            : [...filters.publishers, 'marvel'],
         }),
       })
     }
@@ -95,21 +100,14 @@ export default function Explore() {
         }),
       })
     }
-    out.push({
-      label: '30 issues or fewer',
-      on: filters.issueCountMax === 30,
-      apply: () => setFilters({ ...filters, issueCountMax: filters.issueCountMax === 30 ? null : 30 }),
-    })
-    out.push({
-      label: 'Beginner friendly',
-      on: filters.beginnerOnly,
-      apply: () => setFilters({ ...filters, beginnerOnly: !filters.beginnerOnly }),
-    })
-    out.push({
-      label: 'Self-contained',
-      on: filters.standaloneOnly,
-      apply: () => setFilters({ ...filters, standaloneOnly: !filters.standaloneOnly }),
-    })
+    const ranges = facets.data?.ranges
+    if (filters.issueCountMax === 30 || (ranges?.issueCountMin != null && ranges.issueCountMin <= 30)) {
+      out.push({
+        label: '30 issues or fewer',
+        on: filters.issueCountMax === 30,
+        apply: () => setFilters({ ...filters, issueCountMax: filters.issueCountMax === 30 ? null : 30 }),
+      })
+    }
     return out
   }, [facets.data, filters, nameMap])
 
@@ -130,6 +128,7 @@ export default function Explore() {
 
   async function convertToSmartPlaylist() {
     if (!user || !smartName.trim() || !canSaveSmart || savingSmart) return
+    const comicRules = filtersToRules({ ...filters, media: ['comic'] })
     setSavingSmart(true)
     let createdId: string | undefined
     try {
@@ -144,14 +143,14 @@ export default function Explore() {
           toast.push('This playlist already has rules or is unavailable', 'err')
           return
         }
-        await db.saveSmartRules(existing.id, smartRules, existingRules?.sort_by ?? 'publication_asc', existingRules?.result_limit ?? null)
+        await db.saveSmartRules(existing.id, comicRules, existingRules?.sort_by ?? 'publication_asc', existingRules?.result_limit ?? null)
         toast.push('Playlist rules saved')
         navigate(`/playlist/${existing.id}`, { replace: true })
         return
       }
       const pl = await db.createPlaylist(user.id, smartName.trim(), setup?.kind ?? 'smart', setup?.folderId ?? null)
       createdId = pl.id
-      await db.saveSmartRules(pl.id, smartRules, 'publication_asc')
+      await db.saveSmartRules(pl.id, comicRules, 'publication_asc')
       toast.push('Playlist created')
       navigate(`/playlist/${pl.id}`)
     } catch (error) {
@@ -169,30 +168,8 @@ export default function Explore() {
   )
 
   return (
-    <div className="animate-rise lg:flex lg:gap-6 lg:px-8 lg:pt-6">
-      {/* --------- persistent filter rail on large screens (iPad+) --------- */}
-      <aside className="sticky top-6 hidden h-[calc(100dvh-6rem)] w-[340px] shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-elev lg:flex xl:w-[380px]">
-        <div className="flex items-center justify-between border-b border-line px-4 py-3">
-          <p className="text-[14px] font-bold">Filters</p>
-          {activeCount > 0 ? (
-            <button
-              type="button"
-              onClick={() => setFilters({ ...filters, ...clearedFacets() })}
-              className="focusable text-[12.5px] font-semibold text-ink-3 hover:text-ink"
-            >
-              Reset
-            </button>
-          ) : null}
-        </div>
-        {!sheetOpen ? filterPane : <div className="flex-1" />}
-        <div className="border-t border-line p-3">
-          <p className="text-center text-sm text-ink-2">
-            {results.loading ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
-          </p>
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1">
+    <div className="animate-rise mx-auto w-full max-w-screen-2xl lg:px-8 lg:pt-6">
+      <div className="min-w-0">
         {/* ----------------------------- header ---------------------------- */}
         <header className="px-4 pt-5 md:px-6 lg:px-0 lg:pt-0">
           {setup ? <PageBack fallback="/library" className="mb-1" /> : null}
@@ -204,30 +181,10 @@ export default function Explore() {
             <input
               value={filters.q}
               onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-              placeholder="Search comics, books, characters…"
+              placeholder="Search comic series…"
               className="focusable h-12 w-full rounded-full border border-line-hi bg-surface pl-11 pr-4 text-[15px] text-ink placeholder:text-ink-3"
             />
           </div>
-
-          {/* media chips */}
-          {(facets.data?.media?.length ?? 0) > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {facets.data!.media.map((m) => (
-                <Chip
-                  key={m.slug}
-                  active={filters.media.includes(m.slug as MediaKind)}
-                  onClick={() => setFilters({
-                    ...filters,
-                    media: filters.media.includes(m.slug as MediaKind)
-                      ? filters.media.filter((x) => x !== m.slug)
-                      : [...filters.media, m.slug as MediaKind],
-                  })}
-                >
-                  {mediaLabel[m.slug as MediaKind] ?? m.slug}
-                </Chip>
-              ))}
-            </div>
-          ) : null}
 
           {/* popular filters */}
           <div className="mt-3">
@@ -243,14 +200,14 @@ export default function Explore() {
           </div>
 
           {/* saved presets */}
-          {saved.data && saved.data.length > 0 ? (
+          {comicPresets.length > 0 ? (
             <div className="mt-3">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-3">Your presets</p>
               <div className="flex flex-wrap gap-2">
-                {saved.data.map((s) => (
+                {comicPresets.map((s) => (
                   <Chip
                     key={s.id}
-                    onClick={() => setFilters(s.definition as FilterState)}
+                    onClick={() => setFilters({ ...s.definition as FilterState, media: [] })}
                     onRemove={async () => { await db.deleteSavedFilter(s.id); saved.reload() }}
                   >
                     {s.name}
@@ -291,7 +248,7 @@ export default function Explore() {
               <option value="issues_asc">Shortest run</option>
             </select>
             <span className="ml-auto text-[12.5px] tnum text-ink-3">
-              {results.loading ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
+              {countPending ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
             </span>
           </div>
 
@@ -320,7 +277,7 @@ export default function Explore() {
               body={
                 activeCount > 0
                   ? 'Try removing a filter — exclusions in particular can empty a result set fast.'
-                  : 'The catalog has no series loaded yet.'
+                  : debounced.q.trim() ? 'Try another title or a shorter search.' : 'The catalog has no series loaded yet.'
               }
               action={activeCount > 0
                 ? <Button onClick={() => setFilters({ ...filters, ...clearedFacets() })}>Reset filters</Button>
@@ -378,12 +335,15 @@ export default function Explore() {
               <Button variant="primary" size="lg" onClick={() => { setSheetOpen(false); setSmartOpen(true) }}>Review playlist</Button>
             ) : null}
             <Button variant={setup && canSaveSmart ? 'secondary' : 'primary'} size="lg" onClick={() => setSheetOpen(false)}>
-              Show {total.toLocaleString()} {total === 1 ? 'result' : 'results'}
+              {countPending || facets.error || results.error ? 'Done' : `Show ${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
             </Button>
           </>
         }
       >
-        <div className="-mx-4 -my-4 flex h-[62vh] flex-col">{filterPane}</div>
+        <div className="-mx-4 -my-4 flex h-[min(58dvh,32rem)] flex-col">
+          {facets.error ? <div className="p-4"><ErrorBox error={facets.error} retry={facets.reload} /></div> : null}
+          {facets.data ? filterPane : facets.loading ? <p className="p-4 text-sm text-ink-2" role="status">Loading filters…</p> : null}
+        </div>
       </Sheet>
 
       {/* ------------------------- save preset sheet ----------------------- */}

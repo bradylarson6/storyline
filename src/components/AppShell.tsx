@@ -113,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* ------------------------------ main ------------------------------- */}
       <div className="min-w-0 flex-1">
         {/* phone top bar */}
-        <header className="glass sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-line px-4 md:hidden">
+        <header className="glass sticky top-0 z-40 flex h-[calc(3.5rem+var(--safe-t))] items-center justify-between gap-2 border-b border-line px-4 pt-[var(--safe-t)] md:hidden">
           <Wordmark />
           <div className="flex items-center gap-0.5">
             <button

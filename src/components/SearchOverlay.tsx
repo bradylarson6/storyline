@@ -10,7 +10,6 @@ import { Empty } from './ui'
 const GROUPS: { kind: SearchHit['kind']; label: string }[] = [
   { kind: 'series', label: 'Series' },
   { kind: 'issue', label: 'Issues' },
-  { kind: 'book', label: 'Books' },
   { kind: 'character', label: 'Characters' },
   { kind: 'creator', label: 'Creators' },
   { kind: 'story_arc', label: 'Story arcs' },
@@ -42,7 +41,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
   }, [open, onClose])
 
   const hits = useAsync<SearchHit[]>(
-    async () => (dq.trim().length < 2 ? [] : db.globalSearch(dq, 60)),
+    async () => (dq.trim().length < 2 ? [] : db.globalSearch(dq, 60, { comicsOnly: true })),
     [dq],
   )
 
@@ -71,7 +70,6 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
       case 'character': nav(`/character/${h.slug}`); break
       case 'playlist': nav(`/playlist/${h.id}`); break
       case 'issue': nav(`/issue/${h.id}`); break
-      case 'book': nav(`/book/${h.slug ?? h.id}`); break
       case 'creator': nav(`/explore?creator=${h.slug}`); break
       case 'story_arc': nav(`/arc/${h.slug}`); break
       default: nav(`/explore?q=${encodeURIComponent(h.title)}`)
@@ -87,7 +85,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search comics, books, characters…"
+            placeholder="Search comics, characters, creators…"
             autoComplete="off" autoCorrect="off" spellCheck={false}
             className="focusable h-[52px] w-full rounded-xl bg-transparent pl-11 pr-3 text-[16px] text-ink placeholder:text-ink-3"
           />
