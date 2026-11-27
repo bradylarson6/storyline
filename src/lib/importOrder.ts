@@ -162,6 +162,35 @@ export async function ensureIssues(seriesId: string): Promise<boolean> {
   return (data?.inserted ?? 0) > 0 || data?.status === 'cached'
 }
 
+/**
+ * Make sure a story arc's issue membership is linked, fetching it from Metron
+ * on demand if not.
+ *
+ * Linking all 2,269 arcs up front would be thousands of requests for
+ * crossovers nobody opens; an arc someone actually names costs one request.
+ *
+ * Returns true if any membership exists afterwards. A failure is non-fatal:
+ * the arc still renders, just without its issue list. Note that the arc may
+ * legitimately end up with fewer issues than the source lists, because only
+ * issues already in the catalog can be linked -- the function reports that
+ * gap, and the page says so rather than implying the arc is that short.
+ */
+export async function ensureArcIssues(arcId: string): Promise<boolean> {
+  const { count } = await supabase
+    .from('story_arc_issues').select('issue_id', { count: 'exact', head: true })
+    .eq('story_arc_id', arcId)
+  if ((count ?? 0) > 0) return true
+
+  const { data, error } = await supabase.functions.invoke('fetch-arc-issues', {
+    body: { arcId },
+  })
+  if (error) {
+    console.warn('on-demand arc issue link failed', error)
+    return false
+  }
+  return (data?.linked ?? 0) > 0 || data?.status === 'cached'
+}
+
 export async function resolveIssues(entry: MatchedEntry): Promise<MatchedEntry> {
   if (entry.chosen === null) return { ...entry, resolvedIssueIds: [], missingIssueNumbers: [] }
   const series = entry.candidates[entry.chosen]

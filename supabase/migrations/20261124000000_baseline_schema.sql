@@ -22,15 +22,22 @@
 --     would conflict -- it is for rebuilding from empty.
 --   * Ordering is by dependency class (types, tables, constraints, indexes,
 --     functions, views, triggers, RLS, grants), not by a topological sort
---     within each class. A from-scratch rebuild has not been rehearsed against
---     an empty database; see ROADMAP known issues.
+--     within each class, which is why match_series_candidates had to be moved
+--     below the views it reads -- see the note at that function.
+--   * A from-scratch rebuild HAS now been rehearsed: all eleven migrations apply
+--     to an empty Postgres 17 in one pass, each in its own transaction. What
+--     it does not reproduce is listed under ROADMAP known issue 1.
 --   * `auth.users` references assume Supabase's own auth schema already exists.
 
 -- extensions
 create extension if not exists pg_stat_statements with schema extensions;
 create extension if not exists "uuid-ossp" with schema extensions;
 create extension if not exists pgcrypto with schema extensions;
-create extension if not exists supabase_vault with schema vault;
+-- supabase_vault is installed and managed by the Supabase platform itself, in
+-- a schema the platform owns. Asserting it here was redundant on Supabase and
+-- fatal anywhere else -- no other Postgres has the extension, so a rebuild
+-- died on this line with: extension "supabase_vault" is not available.
+-- Nothing in this schema or the app reads vault, so the line is simply gone.
 create extension if not exists pg_trgm with schema extensions;
 create extension if not exists unaccent with schema extensions;
 
@@ -1600,43 +1607,6 @@ begin
 end $function$
 ;
 
-CREATE OR REPLACE FUNCTION public.match_series_candidates(q text, year_hint integer DEFAULT NULL::integer, limit_n integer DEFAULT 5)
- RETURNS TABLE(id uuid, slug text, name text, volume_year integer, publisher_name text, issue_count integer, status text, score real)
- LANGUAGE sql
- STABLE
- SET search_path TO ''
-AS $function$
-  with norm as (select public.norm_text(q) as nq)
-  select v.id, v.slug, v.name, v.volume_year, v.publisher_name,
-         v.issue_count, v.status::text,
-         (
-           case
-             when public.norm_text(v.name) = n.nq then 1.00
-             when regexp_replace(public.norm_text(v.name), '[^a-z0-9]', '', 'g')
-                = regexp_replace(n.nq, '[^a-z0-9]', '', 'g') then 0.95
-             when public.norm_text(v.name) like n.nq || '%' then 0.85
-             else extensions.similarity(v.search_name, n.nq)
-           end
-           + case
-               when year_hint is null or v.volume_year is null then 0
-               when v.volume_year = year_hint then 0.25
-               when abs(v.volume_year - year_hint) <= 1 then 0.10
-               else 0
-             end
-         )::real as score
-    from public.series_facets v, norm n
-   where n.nq is not null
-     and btrim(n.nq) <> ''
-     and (
-       v.search_name OPERATOR(extensions.%) n.nq
-       or public.norm_text(v.name) like n.nq || '%'
-       or public.norm_text(v.name) = n.nq
-     )
-   order by score desc, v.issue_count desc nulls last, v.volume_year asc nulls last
-   limit greatest(1, least(coalesce(limit_n, 5), 25));
-$function$
-;
-
 CREATE OR REPLACE FUNCTION public.norm_text(t text)
  RETURNS text
  LANGUAGE sql
@@ -2179,6 +2149,53 @@ create or replace view public.series_facets as
      LEFT JOIN public.publishers p ON p.id = s.publisher_id
      LEFT JOIN public.universes u ON u.id = s.universe_id
      LEFT JOIN public.continuities co ON co.id = s.continuity_id;
+
+-- deferred functions
+--
+-- `match_series_candidates` is the only `language sql` function here, and a
+-- SQL body is parsed and resolved at CREATE time, unlike a plpgsql one. It
+-- reads `public.norm_text` and the `public.series_facets` view, both of which
+-- the catalog export emitted after it -- functions came out alphabetically,
+-- and views come after functions entirely -- so creating it in place failed
+-- against an empty database with "function public.norm_text(text) does not
+-- exist". It is defined here, after both, instead.
+
+CREATE OR REPLACE FUNCTION public.match_series_candidates(q text, year_hint integer DEFAULT NULL::integer, limit_n integer DEFAULT 5)
+ RETURNS TABLE(id uuid, slug text, name text, volume_year integer, publisher_name text, issue_count integer, status text, score real)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  with norm as (select public.norm_text(q) as nq)
+  select v.id, v.slug, v.name, v.volume_year, v.publisher_name,
+         v.issue_count, v.status::text,
+         (
+           case
+             when public.norm_text(v.name) = n.nq then 1.00
+             when regexp_replace(public.norm_text(v.name), '[^a-z0-9]', '', 'g')
+                = regexp_replace(n.nq, '[^a-z0-9]', '', 'g') then 0.95
+             when public.norm_text(v.name) like n.nq || '%' then 0.85
+             else extensions.similarity(v.search_name, n.nq)
+           end
+           + case
+               when year_hint is null or v.volume_year is null then 0
+               when v.volume_year = year_hint then 0.25
+               when abs(v.volume_year - year_hint) <= 1 then 0.10
+               else 0
+             end
+         )::real as score
+    from public.series_facets v, norm n
+   where n.nq is not null
+     and btrim(n.nq) <> ''
+     and (
+       v.search_name OPERATOR(extensions.%) n.nq
+       or public.norm_text(v.name) like n.nq || '%'
+       or public.norm_text(v.name) = n.nq
+     )
+   order by score desc, v.issue_count desc nulls last, v.volume_year asc nulls last
+   limit greatest(1, least(coalesce(limit_n, 5), 25));
+$function$
+;
 
 -- triggers
 CREATE TRIGGER trg_book_search BEFORE INSERT OR UPDATE OF title, subtitle, description ON public.books FOR EACH ROW EXECUTE FUNCTION public.book_search_refresh();

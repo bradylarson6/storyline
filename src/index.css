@@ -137,3 +137,14 @@
   object-fit: cover;
   object-position: center 42%;
 }
+
+.continue-reading-hero {
+  grid-template-columns: minmax(4rem, 28%) minmax(0, 1fr);
+  background: linear-gradient(135deg, #21181d, var(--bg-elev) 65%);
+}
+
+@media (min-width: 640px) {
+  .continue-reading-hero {
+    grid-template-columns: clamp(7.5rem, 18vw, 11rem) minmax(0, 1fr);
+  }
+}

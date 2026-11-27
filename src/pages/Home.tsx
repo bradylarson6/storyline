@@ -1,82 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import * as db from '@/lib/db'
 import * as books from '@/lib/books'
-import { supabase } from '@/lib/supabase'
+import { loadContinueReading } from '@/lib/continueReading'
 import { Cover, ProgressBar, SectionHead, RailSkeleton, Empty, Button, ErrorBox } from '@/components/ui'
 import { SeriesCard, JourneyCard, Rail } from '@/components/catalog'
 import { PlayIcon, ChevronIcon, CompassIcon } from '@/components/Icons'
-import { pct, plural } from '@/lib/format'
+import { pct } from '@/lib/format'
 
-interface ContinueItem {
-  issueId: string
-  seriesId: string | null
-  seriesSlug: string | null
-  seriesName: string
-  number: string | null
-  coverUrl: string | null
-  done: number
-  total: number
-}
-
-/** Home: one large featured surface, then compact rails. */
 export default function Home() {
-  const { user } = useAuth()
-  const [heroIdx, setHeroIdx] = useState(0)
-
-  /* ---- Continue reading: derived entirely from reading_progress ---- */
-  const cont = useAsync<ContinueItem[]>(async () => {
-    if (!user) return []
-    const recent = await db.recentlyRead(16)
-    const issueIds = recent.map((r) => r.issue_id).filter(Boolean) as string[]
-    if (!issueIds.length) return []
-
-    const { data: units } = await supabase
-      .from('readable_units')
-      .select('issue_id,series_id,series_slug,series_name,number,number_sort,cover_url')
-      .in('issue_id', issueIds)
-    const bySeries = new Map<string, Record<string, unknown>>()
-    for (const u of units ?? []) {
-      const sid = u.series_id as string | null
-      if (!sid || bySeries.has(sid)) continue
-      bySeries.set(sid, u)
-    }
-    const seriesIds = Array.from(bySeries.keys())
-    if (!seriesIds.length) return []
-
-    // Per-series totals and completed counts, so "Issue 7 of 25" is real.
-    const [{ data: totals }, { data: doneRows }] = await Promise.all([
-      supabase.from('series').select('id,issue_count').in('id', seriesIds),
-      supabase.from('reading_progress').select('issue_id').eq('status', 'completed'),
-    ])
-    const doneIds = new Set((doneRows ?? []).map((r) => r.issue_id as string))
-    const { data: allIssues } = await supabase
-      .from('issues').select('id,series_id').in('series_id', seriesIds).limit(5000)
-    const doneBySeries = new Map<string, number>()
-    const countBySeries = new Map<string, number>()
-    for (const i of allIssues ?? []) {
-      const sid = i.series_id as string
-      countBySeries.set(sid, (countBySeries.get(sid) ?? 0) + 1)
-      if (doneIds.has(i.id as string)) doneBySeries.set(sid, (doneBySeries.get(sid) ?? 0) + 1)
-    }
-    const declared = new Map((totals ?? []).map((t) => [t.id as string, t.issue_count as number | null]))
-
-    return seriesIds.slice(0, 6).map((sid) => {
-      const u = bySeries.get(sid)!
-      return {
-        issueId: u.issue_id as string,
-        seriesId: sid,
-        seriesSlug: (u.series_slug as string) ?? null,
-        seriesName: (u.series_name as string) ?? 'Unknown series',
-        number: (u.number as string) ?? null,
-        coverUrl: (u.cover_url as string) ?? null,
-        done: doneBySeries.get(sid) ?? 0,
-        total: countBySeries.get(sid) || declared.get(sid) || 0,
-      }
-    })
-  }, [user?.id])
+  const { user, loading: authLoading } = useAuth()
+  const cont = useAsync(() => user ? loadContinueReading(user.id) : Promise.resolve([]), [user?.id])
 
   /* ---- Journeys the reader has saved ---- */
   const journeys = useAsync(async () => {
@@ -87,7 +23,7 @@ export default function Home() {
     return { all: all.slice(0, 10), mine: all.filter((j) => savedIds.has(j.id)) }
   }, [user?.id])
 
-  /* ---- Books and graphic novels. Newest first; no recommender. ---- */
+  /* ---- Books and graphic novels. Alphabetical; no recommender. ---- */
   const shelf = useAsync(() => books.listBooks(18), [])
 
   /* ---- A beginner-friendly shelf. Deterministic query, no recommender. ---- */
@@ -102,65 +38,52 @@ export default function Home() {
     return rows
   }, [])
 
-  const hero = cont.data && cont.data.length > 0 ? cont.data[Math.min(heroIdx, cont.data.length - 1)] : null
-  const heroCount = cont.data?.length ?? 0
+  const [hero, ...otherReading] = (user && !cont.loading ? cont.data : null) ?? []
 
   const featuredJourney = useMemo(() => journeys.data?.all?.[0] ?? null, [journeys.data])
 
   return (
     <div className="animate-rise">
-      {/* ------------------------------- hero ------------------------------- */}
       {hero ? (
-        <section className="px-4 pt-4 md:px-6 lg:px-8">
-          <Link
-            to={hero.seriesSlug ? `/series/${hero.seriesSlug}` : '/library'}
-            className="focusable group relative block overflow-hidden rounded-2xl"
-          >
-            <div className="relative aspect-[16/10] w-full sm:aspect-[21/9] lg:aspect-[24/9]">
-              <Cover
-                src={hero.coverUrl} title={hero.seriesName} slug={hero.seriesSlug ?? hero.issueId}
-                shape="wide" eager
-                className="!absolute !inset-0 !h-full !w-full !rounded-none"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/10" />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-transparent" />
-            </div>
-            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-4 sm:p-6">
-              <div className="min-w-0 flex-1">
-                <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/55">
-                  Continue reading
-                </p>
-                <h2 className="mt-1.5 line-clamp-2 text-[21px] font-extrabold leading-tight tracking-tight text-white sm:text-[28px]">
-                  {hero.seriesName}
-                </h2>
-                <p className="mt-1 text-[12.5px] text-white/65">
-                  {hero.number ? `Issue #${hero.number}` : 'Issue unknown'}
-                  {hero.total ? ` of ${hero.total}` : ''}
-                </p>
-                <div className="mt-3 max-w-[280px]">
-                  <ProgressBar value={pct(hero.done, hero.total)} />
-                </div>
+        <section aria-labelledby="continue-reading-title" className="px-4 pt-4 md:px-6 lg:px-8">
+          <div className="continue-reading-hero grid items-center gap-4 overflow-hidden rounded-xl border border-line bg-elev p-4 sm:gap-6 sm:p-6">
+            <Cover src={hero.coverUrl} title={hero.seriesName} slug={hero.seriesSlug ?? hero.issueId}
+              eager className="w-full !rounded-lg shadow-lift" />
+            <div className="min-w-0">
+              <h2 id="continue-reading-title" className="text-xs font-semibold text-ink-2">Continue reading</h2>
+              <p className="mt-1 break-words text-[clamp(1.4rem,3.7vw,3rem)] font-extrabold leading-tight tracking-tight">{hero.seriesName}</p>
+              <p className="mt-1 text-sm font-medium text-ink-2">
+                {hero.number ? `Issue #${hero.number}` : 'Your next issue'}
+                {hero.issueTitle ? ` · ${hero.issueTitle}` : ''}
+              </p>
+              <div className="mt-3 max-w-xs">
+                <p className="mb-1.5 text-xs text-ink-2">{hero.done} of {hero.total} read</p>
+                <ProgressBar value={pct(hero.done, hero.total)} />
               </div>
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-white shadow-lift transition-transform duration-200 group-hover:scale-105 sm:h-14 sm:w-14">
-                <PlayIcon className="ml-0.5 h-5 w-5" />
-              </span>
+              <Link to={`/issue/${hero.issueId}`} className="focusable mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-bold text-white hover:bg-accent-hi">
+                <PlayIcon /> {hero.inProgress ? 'Resume issue' : 'Open next issue'}
+              </Link>
             </div>
-          </Link>
-
-          {heroCount > 1 ? (
-            <div className="mt-3 flex justify-center gap-1.5">
-              {cont.data!.slice(0, 6).map((_, i) => (
-                <button
-                  key={i} type="button" aria-label={`Show item ${i + 1}`}
-                  onClick={() => setHeroIdx(i)}
-                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                    i === heroIdx ? 'w-5 bg-ink-2' : 'w-1.5 bg-white/20'
-                  }`}
-                />
+          </div>
+          {otherReading.length ? (
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {otherReading.map((item) => (
+                <li key={item.issueId}>
+                  <Link to={`/issue/${item.issueId}`} className="focusable flex min-h-16 items-center gap-3 rounded-lg border border-line bg-elev p-2 hover:bg-surface">
+                    <Cover src={item.coverUrl} title={item.seriesName} slug={item.issueId} className="w-9 shrink-0 !rounded-sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{item.seriesName}</span>
+                      <span className="block text-xs text-ink-2">{item.inProgress ? 'Resume' : 'Next up'}{item.number ? ` · Issue #${item.number}` : ''}</span>
+                    </span>
+                    <ChevronIcon className="h-4 w-4 shrink-0 text-ink-2" />
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : null}
         </section>
+      ) : authLoading || (user && cont.loading) ? (
+        <div className="mx-4 mt-4 h-40 skeleton rounded-xl md:mx-6 lg:mx-8" aria-label="Loading reading progress" role="status" />
       ) : featuredJourney ? (
         <section className="px-4 pt-4 md:px-6 lg:px-8">
           <Link
@@ -193,6 +116,8 @@ export default function Home() {
         </section>
       ) : null}
 
+      {user && cont.error ? <ErrorBox error="Could not load Continue Reading." retry={cont.reload} /> : null}
+
       {/* ---------------------------- your journeys -------------------------- */}
       <section className="mt-8">
         <SectionHead
@@ -224,33 +149,6 @@ export default function Home() {
           />
         )}
       </section>
-
-      {/* -------------------------- continue list (rail) --------------------- */}
-      {cont.data && cont.data.length > 1 ? (
-        <section className="mt-8">
-          <SectionHead title="Pick up where you left off" />
-          <Rail>
-            {cont.data.map((c) => (
-              <Link
-                key={c.issueId}
-                to={c.seriesSlug ? `/series/${c.seriesSlug}` : '/library'}
-                className="focusable group block w-[118px] shrink-0 snap-start sm:w-[136px] md:w-auto"
-              >
-                <div className="relative">
-                  <Cover src={c.coverUrl} title={c.seriesName} slug={c.seriesSlug ?? c.issueId} />
-                  <div className="absolute inset-x-1.5 bottom-1.5">
-                    <ProgressBar value={pct(c.done, c.total)} />
-                  </div>
-                </div>
-                <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-tight">{c.seriesName}</p>
-                <p className="mt-0.5 truncate text-[11.5px] text-ink-3">
-                  {c.total ? `${c.done} of ${c.total}` : plural(c.done, 'issue')}
-                </p>
-              </Link>
-            ))}
-          </Rail>
-        </section>
-      ) : null}
 
       {/* ----------------------------- starters ------------------------------ */}
       <section className="mt-8">

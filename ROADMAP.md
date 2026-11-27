@@ -64,6 +64,9 @@ Last updated: 2026-11-26
 - Series / issue / character detail pages with tabs.
 - Journeys with three levels and version pinning.
 - Issue progress: complete-all, mark-all-through-X.
+- Home's Continue Reading opens an in-progress comic issue or the first unread
+  issue in a recent run, shows its real issue count, and omits caught-up runs.
+  Other active runs appear as compact links beneath the lead.
 - Playlist detail collapsing by series while `position` stays canonical.
 - Journey reading orders collapse by **consecutive** series run, so a crossover
   stays visibly interleaved; owners can reorder groups by drag (pointer events,
@@ -110,7 +113,7 @@ Last updated: 2026-11-26
 
 | # | Issue | Severity | Owner |
 |---|---|---|---|
-| 1 | **A rebuild from the repo has never been rehearsed.** `supabase/migrations/20261124000000_baseline_schema.sql` now holds the whole schema (65 tables, 18 enums, 66 policies, 30 functions, 2 views, 13 triggers, 41 indexes), exported from the live database, and the two later migrations are idempotent so they replay cleanly on top. But it has not been run against an empty database — that needs a Supabase branch or a local stack, neither of which has been set up. Column comments and non-default collations are not captured. | Medium | Claude Code |
+| 1 | **A rebuild from the repo is rehearsed and passes.** All 11 migrations apply to an empty Postgres 17 in one pass, each in its own transaction, no errors; they also survive all 11 in a single transaction. Three defects were found and fixed in the files: `create extension supabase_vault` (platform-only, nothing reads it); `match_series_candidates`, the one `language sql` function, emitted alphabetically ahead of both `norm_text` and the `series_facets` view it reads, and resolved at CREATE time unlike a plpgsql body; and 36 missing table grants on `folder_journeys` and `journey_display` — Supabase's default privileges grant ALL on new tables in `public` to anon/authenticated/service_role automatically, so connector-made objects pick them up silently and a migration file does not. Verified against live by catalog checksum: columns, constraints, enums, indexes, views, policies, RLS, triggers and all 1,449 grants now match **exactly**. The one remaining difference is cosmetic: 14 of 30 function bodies differ from live in whitespace and line-wrapping (`search_catalog` diffed in full, semantically identical) because live's copies were applied through the connector from differently-formatted text. **What a rebuild does not reproduce:** column comments and non-default collations, neither captured by the export; and the `auth` schema, `auth.users`, `auth.uid()`, the `extensions` schema and the anon/authenticated/service_role roles, all of which Supabase provides before any migration runs — a non-Supabase target must create them first. | Low | Claude Code |
 | 2 | **Catalog depth is uneven, by design.** 15,516 of 18,149 series (85.5%) have cover art, but issue lists still arrive on demand — a series nobody has opened shows art and no issues until it is visited. The 2,633 without art either have no issue numbered "1" (a #0, an "Alpha", a one-shot) or their Metron name+year did not map to a catalog slug. | Medium | Claude Code |
 | 3 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
 | 4 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. The "Beginner friendly" and "Self-contained" filter chips therefore return zero results. | Medium | Product decision |
@@ -121,6 +124,9 @@ Last updated: 2026-11-26
 | 7 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
 | 8 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
 | 9 | A session token for the one account was pasted into a chat transcript during verification on 2026-11-25. The access token expires an hour after issue, but the refresh token should be revoked (Supabase → Authentication → Users → sign out) or the password changed. | Medium | Brady |
+| 10 | **`/issue/?arc_id=` silently does not filter.** Metron's issue list ignores query parameters it does not implement and answers 200 with the entire 188,909-issue catalog, so the filter looks like it worked. The real route is `/arc/{id}/issue_list/`. `fetch-arc-issues` uses it; anything else reaching for an arc filter should too. | Low | Claude Code |
+| 11 | **The `creator` and `playlist` search branches rank on trigram similarity alone** (x2.6 / x2.5), while series and issues rank on full-text (x4.0). Story arcs had the same flaw and an exact arc-name match lost to every title merely containing the phrase; `20261126200000_story_arc_search_rank.sql` fixed arcs only. Creators will hit this the moment that table is loaded. | Medium | Claude Code |
+| 12 | **Arc issue membership is bounded by catalog depth.** `fetch-arc-issues` links only issues already ingested, matched by Metron issue id, because inserting an arc's missing issues would leave a series holding one issue of forty and `fetch-series-issues` treats "has any issues" as "fully cached". Vader Down links 6 of 6; a crossover touching unharvested series will link fewer, and the response reports the gap. | Medium | Claude Code |
 
 - ~~Only two of the ten curated journeys were written~~ — all ten exist now.
   The eight new ones are single runs read in issue order, so the sequence
@@ -222,7 +228,40 @@ Last updated: 2026-11-26
 
 ## In progress
 
-Nothing currently in flight.
+- **Issue-level creator credits (Task 5)** — the Edge Function
+  `fetch-series-issues` now takes `{ issueId }` and writes `issue_credits` for
+  one issue in a single Metron request, and the issue page reads those credits
+  and asks for them on first open. Credits are lazy because Metron carries them
+  only on its issue *detail* endpoint, so they cost one request per issue
+  against a 20/min, 5000/day ceiling shared by every session — a whole-catalog
+  credit backfill is not viable on this quota and is not planned.
+
+  **Verified against the provider on 2026-11-26**, in a browser, in three
+  Metron requests. Darth Vader (2015) #1 renders Kieron Gillen (writer),
+  Salvador Larroca (artist), Edgar Delgado (colorist), Joe Caramagna
+  (letterer), Jordan D. White (editor) and ten cover artists collapsed behind
+  a "+7 more" toggle — 15 rows, every creator carrying its Metron id. Darth
+  Vader #2 reused all six of its creator rows rather than duplicating them.
+  Doctor Aphra #1 returns Kevin Walker on art, the case that would have gone
+  wrong had the mapping guessed from credit order.
+
+  **Roles are mapped, not copied.** Metron has 41 roles and `credit_role` has
+  11, so storing them "exactly as given" is not possible as stated. Only
+  faithful pairs are kept and the rest are dropped rather than approximated,
+  confirmed with Brady on 2026-11-26. Darth Vader (2015) #1 is the case that
+  decides it: flattening Axel Alonso's *Editor In Chief* onto `editor` would
+  state that Marvel's editor-in-chief edited this issue when Jordan D. White
+  did, so that credit is dropped and the list stays honestly incomplete.
+  Also dropped: assist and separation crafts, non-pencilling layout crafts,
+  production crafts the enum cannot name, and corporate credits.
+
+  The cost of that choice, in numbers: `ROLE_MAP` keeps **15 of Metron's 41
+  roles and drops 26**, 13 of the dropped being ranked or corporate editorial
+  roles. On Darth Vader (2015) #1 that is 7 of 22 provider credits dropped —
+  Executive Producer, Editor In Chief, two Executive Editors, Assistant
+  Editor, Publisher and Chief Creative Officer. The 15 kept collapse onto 9 of
+  the enum's 11 values; `author` and `narrator` are for books and audiobooks
+  and have no Metron equivalent.
 
 ---
 

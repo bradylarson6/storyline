@@ -14,6 +14,7 @@ import SeriesDetail from '@/pages/SeriesDetail'
 import IssueDetail from '@/pages/IssueDetail'
 import CharacterDetail from '@/pages/CharacterDetail'
 import BookDetail from '@/pages/BookDetail'
+import ArcDetail from '@/pages/ArcDetail'
 import Settings from '@/pages/Settings'
 import ImportOrder from '@/pages/ImportOrder'
 import Auth from '@/pages/Auth'
@@ -70,6 +71,7 @@ export default function App() {
                 <Route path="/issue/:id" element={<IssueDetail />} />
                 <Route path="/character/:slug" element={<CharacterDetail />} />
                 <Route path="/book/:key" element={<BookDetail />} />
+                <Route path="/arc/:slug" element={<ArcDetail />} />
                 <Route path="/library" element={<RequireAuth><Library /></RequireAuth>} />
                 {import.meta.env.DEV ? <Route path="/library-preview" element={<Library preview />} /> : null}
                 <Route path="/playlist/:id" element={<RequireAuth><PlaylistDetail /></RequireAuth>} />
