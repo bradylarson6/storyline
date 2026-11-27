@@ -22,7 +22,11 @@ agents are working on this repository at the same time.
    ISBNs, ratings or popularity scores. Unknown is `null` and renders as
    "unknown". A smaller accurate catalog beats a larger unreliable one.
 6. **No AI APIs, no paid services.** Everything deterministic.
-7. **`npm run typecheck` and `npm run build` must both pass before you push.**
+7. **`npm run typecheck`, `npm test` and `npm run build` must all pass before
+   you push.** CI now enforces this on every pull request and every push to
+   `main` (`.github/workflows/ci.yml`), so a red check is a real failure
+   rather than a Netlify preview that happened to build. Run them locally
+   first anyway — it is faster than waiting for the runner.
 8. **Ship every database object as a migration file**, even when you applied it
    through a connector. The repo must be able to rebuild the database.
 9. **Test the real path, don't read the code and conclude.** Reading progress

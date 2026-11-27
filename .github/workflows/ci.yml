@@ -1,0 +1,54 @@
+# Gate pull requests on the checks TASKS.md already asks every session to run.
+#
+# Until now nothing enforced them. Rule 7 of the engagement rules says
+# typecheck and build must both pass before pushing, and PRs #1 and #3 were
+# merged on "CI green" when the only checks were Netlify deploy previews --
+# which build the site but run no tests and no typecheck. With a real test
+# suite in the repo that gap is worth closing.
+#
+# Deliberately NOT here: scripts/smoke_test.py. It fires real requests at the
+# live Supabase project and needs its credentials, so running it per PR would
+# both leak the key into CI and let a red build mean "production is down"
+# rather than "this branch is broken". It stays a local and integrator tool.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push supersedes the previous run on the same ref; no point burning
+# minutes on a commit nobody will merge.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Matches netlify.toml's NODE_VERSION, so CI cannot pass on a
+          # version the deploy then fails on.
+          node-version: '22'
+          cache: npm
+
+      # ci, not install: honours the lockfile exactly and fails if
+      # package.json and package-lock.json have drifted apart.
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      # Last, because it is the slowest and the least specific: by this point
+      # a failure here is a bundling problem rather than a type or logic one.
+      # No secrets needed -- .env.production is committed on purpose and holds
+      # only the publishable key.
+      - name: Build
+        run: npm run build
