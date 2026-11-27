@@ -132,7 +132,7 @@ Last updated: 2026-11-26
 | 8 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
 | 9 | A session token for the one account was pasted into a chat transcript during verification on 2026-11-25. The access token expires an hour after issue, but the refresh token should be revoked (Supabase → Authentication → Users → sign out) or the password changed. | Medium | Brady |
 | 10 | **`/issue/?arc_id=` silently does not filter.** Metron's issue list ignores query parameters it does not implement and answers 200 with the entire 188,909-issue catalog, so the filter looks like it worked. The real route is `/arc/{id}/issue_list/`. `fetch-arc-issues` uses it; anything else reaching for an arc filter should too. | Low | Claude Code |
-| 11 | **The `creator` and `playlist` search branches rank on trigram similarity alone** (x2.6 / x2.5), while series and issues rank on full-text (x4.0). Story arcs had the same flaw and an exact arc-name match lost to every title merely containing the phrase; `20261126200000_story_arc_search_rank.sql` fixed arcs only. Creators will hit this the moment that table is loaded. | Medium | Claude Code |
+| 11 | **The `creator` and `playlist` search branches rank on trigram similarity alone** (x2.6 / x2.5), while series and issues rank on full-text (x4.0). Story arcs had the same flaw and `20261126200000_story_arc_search_rank.sql` fixed arcs only. **Creators are now loaded (20,184) and measured: "jason aaron" returns the creator first at 2.60, because its only competition scores ~1.3. The flaw is real but does not bite today**, so it is recorded rather than fixed. Playlists remain untested at volume. | Low | Claude Code |
 | 12 | **Arc issue membership is bounded by catalog depth.** `fetch-arc-issues` links only issues already ingested, matched by Metron issue id, because inserting an arc's missing issues would leave a series holding one issue of forty and `fetch-series-issues` treats "has any issues" as "fully cached". Vader Down links 6 of 6; a crossover touching unharvested series will link fewer, and the response reports the gap. | Medium | Claude Code |
 
 - ~~Only two of the ten curated journeys were written~~ — all ten exist now.
@@ -149,6 +149,8 @@ Last updated: 2026-11-26
   series at Metron*). All 18,149 are mapped now, from the harvest already on
   disk, with no API calls. Verified: the graphic novel that failed now fetches,
   and a cold series opened from scratch loads its issues and covers on the spot.
+| 13 | **`20261126220000_complete_table_grants.sql` is on main but was never applied to the live project.** No functional gap: grants are idempotent and live already carries them, because Supabase's default privileges grant ALL on anything created through the connector. The file exists so a from-scratch rebuild matches live exactly (1,449 grants across 69 objects). Applying it to live would be a no-op. | Low | Claude Code |
+| 14 | **`character_series_links` is absent from the Supabase migration ledger.** It was applied with `execute_sql` rather than `apply_migration`, so `list_migrations` does not show it even though the file is on main and its objects are verified present: the `series_characters` and `series_credits` unique indexes, and the `unknown` value on `appearance_role`. Cosmetic bookkeeping only; a rebuild from the files produces the right schema either way. | Low | Claude Code |
 
 ### Fixed
 - ~~Auth emails redirected to `localhost:3000`~~, where nothing runs, so every
