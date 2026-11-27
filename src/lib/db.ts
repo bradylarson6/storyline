@@ -100,6 +100,14 @@ export async function getSeriesCredits(seriesId: string) {
   return (data ?? []) as unknown as { role: string; creators: { slug: string; name: string } | null }[]
 }
 
+export async function getIssueCredits(issueId: string) {
+  const { data } = await supabase
+    .from('issue_credits')
+    .select('role, creators(slug,name)')
+    .eq('issue_id', issueId)
+  return (data ?? []) as unknown as { role: string; creators: { slug: string; name: string } | null }[]
+}
+
 export async function getSeriesCharacters(seriesId: string) {
   const { data } = await supabase
     .from('series_characters')
