@@ -150,8 +150,18 @@ export function FilterBody({
   const f = filters
   const ranges = facets?.ranges
 
+  const available: Record<CategoryId, boolean> = {
+    publication: true,
+    universe: Boolean(facets?.universes.length || facets?.continuities.length),
+    characters: Boolean(facets?.characters.length),
+    creators: Boolean(facets?.creators.length),
+    genre: Boolean(facets?.genres.length || facets?.themes.length),
+    experience: true,
+  }
+  const activeCategory = available[category] ? category : 'publication'
+
   const body = () => {
-    switch (category) {
+    switch (activeCategory) {
       case 'universe':
         return (
           <div className="grid gap-5 sm:grid-cols-2">
@@ -329,12 +339,12 @@ export function FilterBody({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-      <nav aria-label="Filter categories" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line p-2 sm:w-44 sm:flex-col sm:overflow-y-auto sm:border-b-0 sm:border-r">
-        {CATEGORIES.map(({ id, label, Icon }) => (
+      <nav aria-label="Filter categories" className="flex shrink-0 flex-wrap gap-1 border-b border-line p-2 sm:w-44 sm:flex-col sm:flex-nowrap sm:overflow-y-auto sm:border-b-0 sm:border-r">
+        {CATEGORIES.filter(({ id }) => available[id]).map(({ id, label, Icon }) => (
           <button
-            key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}
-            className={`focusable flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-2.5 text-left text-[12.5px] font-medium leading-tight transition-colors sm:min-h-[46px] sm:w-full sm:whitespace-normal ${
-              category === id ? 'bg-accent/12 text-accent' : 'text-ink-2 hover:bg-white/[0.05]'
+            key={id} type="button" aria-pressed={activeCategory === id} onClick={() => setCategory(id)}
+            className={`focusable flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-2.5 text-left text-[12.5px] font-medium leading-tight transition-colors sm:min-h-[46px] sm:w-full sm:whitespace-normal ${
+              activeCategory === id ? 'bg-accent/10 text-accent' : 'text-ink-2 hover:bg-white/[0.05]'
             }`}
           >
             <Icon className="h-[17px] w-[17px] shrink-0" />
@@ -342,7 +352,7 @@ export function FilterBody({
           </button>
         ))}
       </nav>
-      <div key={category} className="min-w-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4">{body()}</div>
+      <div key={activeCategory} className="min-w-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4">{body()}</div>
     </div>
   )
 }
