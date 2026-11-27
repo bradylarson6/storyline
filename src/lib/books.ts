@@ -220,3 +220,61 @@ export async function playlistsWithBook(bookId: string): Promise<Set<string>> {
     .eq('book_id', bookId)
   return new Set((data ?? []).map((r) => r.playlist_id as string))
 }
+
+/* ------------------------- on-demand Open Library ------------------------ */
+
+export interface OpenLibraryCandidate {
+  workKey: string
+  title: string
+  author: string | null
+  year: number | null
+  editionCount: number
+  /** Set when this work is already in the catalog: link, don't import again. */
+  slug: string | null
+}
+
+/**
+ * Candidate books on Open Library for a query.
+ *
+ * Deliberately unverified: this is a list to choose from, so nothing is
+ * claimed and nothing is stored. One request, so search stays interactive.
+ * The gates run in `importBook` on the one a reader actually picks -- which
+ * is the whole bargain here, the same one the comics side strikes by pulling
+ * a series' issues from Metron only when someone opens it.
+ */
+export async function lookupOpenLibrary(q: string): Promise<OpenLibraryCandidate[]> {
+  const { data, error } = await supabase.functions.invoke('fetch-books', { body: { q } })
+  if (error) throw error
+  if (data?.error) throw new Error(data.error)
+  return (data?.results ?? []) as OpenLibraryCandidate[]
+}
+
+/**
+ * Verify a candidate and store it, returning its slug.
+ *
+ * Takes a few seconds: the ISBN has to resolve to an edition of this same
+ * work and its cover has to actually exist, and Open Library asks anonymous
+ * clients for one request a second. A book that fails a check is NOT stored,
+ * and the thrown message says which check failed -- a wrong ISBN renders a
+ * stranger's book, so refusing is the right answer, not a fallback.
+ */
+export async function importBook(workKey: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('fetch-books', { body: { workKey } })
+  if (error) {
+    // Supabase surfaces a non-2xx as a generic FunctionsHttpError, so the
+    // function's own explanation has to be read off the response body.
+    const ctx = (error as { context?: Response }).context
+    if (ctx?.json) {
+      try {
+        const body = await ctx.json()
+        if (body?.error) throw new Error(body.error)
+      } catch (e) {
+        if (e instanceof Error && e.message) throw e
+      }
+    }
+    throw error
+  }
+  if (data?.error) throw new Error(data.error)
+  if (!data?.slug) throw new Error('Open Library returned nothing we could store.')
+  return data.slug as string
+}
