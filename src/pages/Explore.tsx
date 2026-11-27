@@ -5,7 +5,7 @@ import { useAsync, useDebounced, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import * as db from '@/lib/db'
 import { emptyFilters } from '@/types/db'
-import type { FilterState, MediaKind, RuleGroup } from '@/types/db'
+import type { FilterState, RuleGroup } from '@/types/db'
 import {
   Button, Chip, Empty, Sheet, ErrorBox, CoverSkeleton, useToast, Tag,
 } from '@/components/ui'
@@ -13,7 +13,6 @@ import { SeriesCard } from '@/components/catalog'
 import { FilterBody, ActiveChips, clearedFacets } from '@/components/FilterPanel'
 import type { CategoryId } from '@/components/FilterPanel'
 import { FilterIcon, SearchIcon, SparkIcon, CheckIcon } from '@/components/Icons'
-import { mediaLabel } from '@/lib/format'
 
 const PAGE = 48
 
@@ -57,9 +56,14 @@ export default function Explore() {
   }, [debounced.q])
 
   const names = useAsync(() => db.lookupNames(), [])
-  const facets = useAsync(() => db.exploreFacets(debounced), [key])
-  const results = useAsync(() => db.exploreSeries(debounced, PAGE, page * PAGE), [key, page])
+  const facets = useAsync(() => db.exploreFacets({ ...debounced, media: ['comic'] }), [key])
+  const results = useAsync(() => db.exploreSeries({ ...debounced, media: ['comic'] }, PAGE, page * PAGE), [key, page])
   const saved = useAsync(async () => (user ? db.listSavedFilters() : []), [user?.id])
+
+  const comicPresets = (saved.data ?? []).filter(({ definition }) => {
+    const media = (definition as FilterState).media
+    return !media?.length || media.includes('comic')
+  })
 
   const nameMap = names.data ?? new Map<string, string>()
   const total = facets.data?.ranges?.total ?? results.data?.total ?? 0
@@ -124,6 +128,7 @@ export default function Explore() {
 
   async function convertToSmartPlaylist() {
     if (!user || !smartName.trim() || !canSaveSmart || savingSmart) return
+    const comicRules = filtersToRules({ ...filters, media: ['comic'] })
     setSavingSmart(true)
     let createdId: string | undefined
     try {
@@ -138,14 +143,14 @@ export default function Explore() {
           toast.push('This playlist already has rules or is unavailable', 'err')
           return
         }
-        await db.saveSmartRules(existing.id, smartRules, existingRules?.sort_by ?? 'publication_asc', existingRules?.result_limit ?? null)
+        await db.saveSmartRules(existing.id, comicRules, existingRules?.sort_by ?? 'publication_asc', existingRules?.result_limit ?? null)
         toast.push('Playlist rules saved')
         navigate(`/playlist/${existing.id}`, { replace: true })
         return
       }
       const pl = await db.createPlaylist(user.id, smartName.trim(), setup?.kind ?? 'smart', setup?.folderId ?? null)
       createdId = pl.id
-      await db.saveSmartRules(pl.id, smartRules, 'publication_asc')
+      await db.saveSmartRules(pl.id, comicRules, 'publication_asc')
       toast.push('Playlist created')
       navigate(`/playlist/${pl.id}`)
     } catch (error) {
@@ -176,30 +181,10 @@ export default function Explore() {
             <input
               value={filters.q}
               onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-              placeholder="Search comics, books, characters…"
+              placeholder="Search comic series…"
               className="focusable h-12 w-full rounded-full border border-line-hi bg-surface pl-11 pr-4 text-[15px] text-ink placeholder:text-ink-3"
             />
           </div>
-
-          {/* media chips */}
-          {(facets.data?.media?.length ?? 0) > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {facets.data!.media.map((m) => (
-                <Chip
-                  key={m.slug}
-                  active={filters.media.includes(m.slug as MediaKind)}
-                  onClick={() => setFilters({
-                    ...filters,
-                    media: filters.media.includes(m.slug as MediaKind)
-                      ? filters.media.filter((x) => x !== m.slug)
-                      : [...filters.media, m.slug as MediaKind],
-                  })}
-                >
-                  {mediaLabel[m.slug as MediaKind] ?? m.slug}
-                </Chip>
-              ))}
-            </div>
-          ) : null}
 
           {/* popular filters */}
           <div className="mt-3">
@@ -215,14 +200,14 @@ export default function Explore() {
           </div>
 
           {/* saved presets */}
-          {saved.data && saved.data.length > 0 ? (
+          {comicPresets.length > 0 ? (
             <div className="mt-3">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-ink-3">Your presets</p>
               <div className="flex flex-wrap gap-2">
-                {saved.data.map((s) => (
+                {comicPresets.map((s) => (
                   <Chip
                     key={s.id}
-                    onClick={() => setFilters(s.definition as FilterState)}
+                    onClick={() => setFilters({ ...s.definition as FilterState, media: [] })}
                     onRemove={async () => { await db.deleteSavedFilter(s.id); saved.reload() }}
                   >
                     {s.name}

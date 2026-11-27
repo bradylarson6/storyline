@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import type { FilterState, MediaKind, SeriesStatus } from '@/types/db'
+import type { FilterState, SeriesStatus } from '@/types/db'
 import type { Facets, FacetValue } from '@/lib/db'
 import { Checkbox, Switch, Button, Chip } from './ui'
 import { CloseIcon, SparkIcon, UserIcon, CogIcon, BookIcon, ListIcon, HeartIcon } from './Icons'
-import { mediaLabel, statusLabel } from '@/lib/format'
+import { statusLabel } from '@/lib/format'
 
 export type CategoryId =
   | 'universe' | 'characters' | 'creators' | 'publication' | 'genre' | 'experience'
@@ -317,21 +317,6 @@ export function FilterBody({
               label="Hide unknown publication dates"
               hint="Some records have no verified date. They are shown as “Unknown” rather than guessed."
             />
-            <div className="mt-4 border-t border-line pt-4">
-              <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-ink-3">Media type</p>
-              <div className="flex flex-wrap gap-2">
-                {(facets?.media ?? []).map((m) => (
-                  <Chip
-                    key={m.slug}
-                    active={f.media.includes(m.slug as MediaKind)}
-                    onClick={() => setFilters({ ...f, media: toggle(f.media, m.slug) as MediaKind[] })}
-                  >
-                    {mediaLabel[m.slug as MediaKind] ?? m.slug}
-                    <span className="text-ink-3">{m.n}</span>
-                  </Chip>
-                ))}
-              </div>
-            </div>
           </div>
         )
     }

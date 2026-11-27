@@ -304,6 +304,9 @@ Last updated: 2026-11-26
 ### Phase 2
 - Automated catalog refresh on a schedule, respecting Metron's 5000/day.
 - Universe hubs, character pages, fictional timelines.
+- Public book discovery is paused while the book experience is unfinished. Home,
+  Explore and global search are focused on comics. Existing book links and
+  saved data remain available, and new Explore playlists use comic rules.
 - Books and audiobooks via Open Library; mixed-media journeys.
 - Deterministic recommendations from favourites, history and ratings.
 

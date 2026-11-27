@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import * as db from '@/lib/db'
-import * as books from '@/lib/books'
 import { loadContinueReading } from '@/lib/continueReading'
 import { Cover, ProgressBar, SectionHead, RailSkeleton, Empty, Button, ErrorBox } from '@/components/ui'
 import { SeriesCard, JourneyCard, Rail } from '@/components/catalog'
@@ -23,9 +22,6 @@ export default function Home() {
     return { all: all.slice(0, 10), mine: all.filter((j) => savedIds.has(j.id)) }
   }, [user?.id])
 
-  /* ---- Books and graphic novels. Alphabetical; no recommender. ---- */
-  const shelf = useAsync(() => books.listBooks(18), [])
-
   /* ---- A beginner-friendly shelf. Deterministic query, no recommender. ---- */
   const starters = useAsync(async () => {
     // `beginner_friendly` is null for all 18,149 series -- Metron supplies no
@@ -34,7 +30,7 @@ export default function Home() {
     // this ran two queries and fell back client-side; the fallback also let
     // through series with no artwork, which looks broken on a shelf that is
     // entirely covers.
-    const { rows } = await db.exploreSeries({ ...emptyish(), sort: 'starters' }, 18, 0)
+    const { rows } = await db.exploreSeries({ ...emptyish(), sort: 'starters', media: ['comic'] }, 18, 0)
     return rows
   }, [])
 
@@ -186,30 +182,6 @@ export default function Home() {
           />
         )}
       </section>
-
-      {/* ------------------------------- books ------------------------------- */}
-      {shelf.data?.length ? (
-        <section className="mt-8">
-          <SectionHead
-            title="Books and graphic novels"
-            sub="Covers and ISBNs from Open Library"
-          />
-          <Rail>
-            {shelf.data.map((b) => (
-              <Link
-                key={b.id} to={`/book/${b.slug}`}
-                className="focusable group block w-[118px] shrink-0 snap-start sm:w-[136px] md:w-auto"
-              >
-                <Cover src={b.cover_url} title={b.title} slug={b.slug} />
-                <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-tight">{b.title}</p>
-                <p className="mt-0.5 truncate text-[11.5px] text-ink-3">
-                  {b.authors.find((a) => a.role === 'author')?.name ?? 'Author unknown'}
-                </p>
-              </Link>
-            ))}
-          </Rail>
-        </section>
-      ) : null}
 
       {!user ? (
         <section className="mx-4 mt-10 rounded-2xl border border-line-hi bg-elev p-5 md:mx-6 lg:mx-8">
