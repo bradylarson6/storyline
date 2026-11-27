@@ -274,7 +274,7 @@
       }
     ],
     "confidence": "verified",
-    "verification_notes": "Issue list confirmed against the catalog: 40 issues cached from Metron, numbered 1-40. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: Kieron Gillen (writer), Kevin Walker (artist). Reading order is the run's own numbering and needs no external source.",
+    "verification_notes": "Issue list confirmed against the catalog: 40 issues cached from Metron, numbered 1-40. Creator credits for issue #1 read from Metron's issue endpoint rather than from memory: Kieron Gillen (writer), Kevin Walker and Salvador Larroca (artists; Metron credits Larroca on both interior art and cover). Reading order is the run's own numbering and needs no external source.",
     "entries": [
       {
         "seq": 1,
@@ -283,7 +283,7 @@
         "kind": "series",
         "series_slug": "doctor-aphra-2017",
         "issue_range": "1-40",
-        "note": "Kieron Gillen and Kevin Walker. Aphra steps out of Vader's shadow and into her own trouble."
+        "note": "Kieron Gillen, with Kevin Walker and Salvador Larroca. Aphra steps out of Vader's shadow and into her own trouble."
       }
     ]
   },
