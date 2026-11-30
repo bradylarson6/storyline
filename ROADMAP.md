@@ -124,7 +124,7 @@ Last updated: 2026-11-26
 | 2 | **Catalog depth is uneven, by design.** 15,516 of 18,149 series (85.5%) have cover art, but issue lists still arrive on demand — a series nobody has opened shows art and no issues until it is visited. The 2,633 without art either have no issue numbered "1" (a #0, an "Alpha", a one-shot) or their Metron name+year did not map to a catalog slug. | Medium | Claude Code |
 | 3 | `series.status` is partly **inferred**, not sourced (no end year → ongoing; end year → completed; "Limited Series" → limited). It is an inference from real data and should be labelled as such, not presented as fact. | Medium | Claude Code |
 | 4 | No editorial metadata at all: `beginner_friendly`, `standalone`, `is_essential` are null across all 18,149 series. Metron does not supply them. Explore omits these shortcuts while the editorial fields are unpopulated. Existing presets can still display and clear these rules. | Medium | Product decision |
-| 5 | No characters, creators, genres or themes loaded, so those facets are empty and character/creator pages have no data. Partly addressed: the books seed loaded 35 authors and 14 genres, but they attach to books only, so the Explore facets — which are derived from `series_facets` — are still empty for comics. | Medium | Claude Code |
+| 5 | Genres and themes are still empty for comics: `series_genres` and `series_themes` hold no rows, and `themes` holds none at all, so both facets render their honest empty note. The books seed loaded 35 authors and 14 genres, but they attach to books only, and Explore is comics-only. **Creators and characters are no longer in this bucket** — see the Fixed entry on the roll-up — but their coverage is bounded by catalog depth: 50 (series, creator) pairs across 4 series today, and `issue_characters` is still empty, so the Characters facet stays empty until appearances are harvested. | Medium | Claude Code |
 | 10 | **Books carry no first-publication year, deliberately.** Open Library's work-level `first_publish_year` was wrong for at least 6 of 49 titles when checked against what the books are (The Return of the King 1950, Mistborn 2001, Zero to One 2001, Atomic Habits 2016, Team of Rivals 2003, Shoe Dog 2014); one stray edition record drags the whole work. Corroborating it against the work's own editions does not help, because the stray edition corroborates itself. So `books.first_published` is null and renders as unknown, while each edition keeps the date on its own record. Fixing this needs a second source, not more inference. | Medium | Claude Code |
 | 11 | Book publishers come from Open Library verbatim, so near-duplicates exist: "Del Rey", "Del Ray" (their typo) and "Del Rey, an imprint of Random House" are three rows. They are invisible in Explore, whose publisher facet is derived from `series_facets` and so only sees comic publishers, but they do show on a book page. Normalising them means a mapping table, not a guess. | Low | Claude Code |
 | 13 | **Explore filter coverage is limited by its data source.** Creator links from search and issue details can yield an empty result because `series_facets` reads series credits only. Publisher choices are capped at 60 by `explore_facets`; Explore discloses the cap. Books in Explore still use series facets, while smart playlists include book-level credits and genres through `readable_units`. Sparse universe, continuity, character, genre, and theme coverage needs verified catalog links. | High | Claude Code |
@@ -155,6 +155,36 @@ Last updated: 2026-11-26
 | 14 | **`character_series_links` is absent from the Supabase migration ledger.** It was applied with `execute_sql` rather than `apply_migration`, so `list_migrations` does not show it even though the file is on main and its objects are verified present: the `series_characters` and `series_credits` unique indexes, and the `unknown` value on `appearance_role`. Cosmetic bookkeeping only; a rebuild from the files produces the right schema either way. | Low | Claude Code |
 
 ### Fixed
+- ~~Explore's creator and character filters could not match anything~~, which
+  made global search a dead end: a creator hit ranks first ("jason aaron" at
+  2.60), `SearchOverlay` sends it to `/explore?creator=<slug>`, and the page
+  answered "Nothing matches" for **every** creator in the catalog. The cause
+  was that `series_facets.creator_slugs` read only `series_credits`, which has
+  always been empty — Metron publishes credits per *issue*, so the harvest
+  fills `issue_credits`. `readable_units`, the smart-playlist side of the same
+  question, already unioned both levels, so a smart playlist rule on a creator
+  worked where Explore did not.
+  Reading the issue level directly inside the view (20261129000000) is correct
+  but does not scale: `issue_credits` fits in one page, so the planner scans
+  all of it once per series — 1,089,120 probes and 573 ms with 60 credits
+  loaded, growing as |series| × |issue_credits|. Neither LATERAL nor a
+  reordered join changes that plan. So 20261129001000 pays the join once per
+  credit instead: `series_credit_rollup` and `series_character_rollup` hold the
+  distinct pairs, maintained by trigger (row-level inserts, transition-table
+  statement triggers for deletes, including an issue being removed outright),
+  and the view reads them with one index lookup per series. 573 ms → 108 ms,
+  and the cost now scales with credits *per series*, not with the whole table.
+  Verified live: the roll-up round trip (insert a credit → it appears in the
+  view → delete it → it is pruned) passes, `/explore?creator=kieron-gillen`
+  returns Doctor Aphra and Darth Vader, and the Creators facet lists 40 real
+  creators with counts.
+- ~~Creator and character chips rendered raw slugs~~ — `lookupNames` caps those
+  two tables at 4,000 rows, against 20,208 creators and 46,036 characters, so
+  anything outside the window showed as "jason-aaron". `lookupSlugNames`
+  resolves exactly the slugs on screen.
+- ~~A creator with no harvested credits looked like a broken filter~~ — Explore
+  said "Nothing matches". It now names them and says the credit data has not
+  arrived yet, rather than implying they did no work.
 - ~~Auth emails redirected to `localhost:3000`~~, where nothing runs, so every
   confirmation and magic link landed on a dead page while having actually
   worked server-side. Site URL is now the Netlify origin and the allow list

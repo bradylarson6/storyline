@@ -85,6 +85,26 @@ export async function lookupNames() {
   return m
 }
 
+/**
+ * Display names for specific slugs. `lookupNames` caps characters and creators
+ * at 4,000 rows each, but the catalog holds 46,036 characters and 20,208
+ * creators, so anything outside that window rendered as a raw slug
+ * ("jason-aaron") in a chip or a facet row. This resolves exactly the slugs on
+ * screen, which is a bounded query however large the catalog grows.
+ */
+export async function lookupSlugNames(slugs: string[]) {
+  const m = new Map<string, string>()
+  if (!slugs.length) return m
+  const [ch, cr] = await Promise.all([
+    supabase.from('characters').select('slug,name').in('slug', slugs),
+    supabase.from('creators').select('slug,name').in('slug', slugs),
+  ])
+  const add = (rows: { slug: string; name: string }[] | null) =>
+    rows?.forEach((r) => m.set(r.slug, r.name))
+  add(ch.data); add(cr.data)
+  return m
+}
+
 export async function getSeriesBySlug(slug: string) {
   const { data, error } = await supabase
     .from('series_facets').select('*').eq('slug', slug).maybeSingle()

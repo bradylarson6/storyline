@@ -65,8 +65,39 @@ export default function Explore() {
     return !media?.length || media.includes('comic')
   })
 
-  const nameMap = names.data ?? new Map<string, string>()
+  const baseNames = names.data ?? new Map<string, string>()
+
+  /* Creator and character slugs on screen may sit outside `lookupNames`'
+     4,000-row window, in which case the chip would read "jason-aaron". Resolve
+     just those. */
+  const unresolved = useMemo(() => {
+    const want = new Set<string>([
+      ...debounced.creators, ...debounced.excludeCreators,
+      ...debounced.characters, ...debounced.excludeCharacters,
+      ...(facets.data?.creators ?? []).map((v) => v.slug),
+      ...(facets.data?.characters ?? []).map((v) => v.slug),
+    ])
+    return [...want].filter((s) => !baseNames.has(s)).sort()
+  }, [debounced, facets.data, baseNames])
+
+  const extraNames = useAsync(() => db.lookupSlugNames(unresolved), [unresolved.join(',')])
+
+  const nameMap = useMemo(
+    () => new Map<string, string>([...baseNames, ...(extraNames.data ?? new Map<string, string>())]),
+    [baseNames, extraNames.data],
+  )
   const total = facets.data?.ranges?.total ?? results.data?.total ?? 0
+
+  /* A creator or character the catalog knows but has no credits for. Worth
+     naming: "Nothing matches" reads as a broken filter, and the honest answer
+     is that the credit data has not been harvested for them yet. */
+  const soleCredit = [
+    ...debounced.creators, ...debounced.characters,
+  ]
+  const uncredited =
+    soleCredit.length === 1 && countActive(debounced) === 1 && total === 0
+      ? nameMap.get(soleCredit[0]) ?? soleCredit[0]
+      : null
   const countPending = facets.loading || results.loading || filters !== debounced
 
   const activeCount = useMemo(() => countActive(filters), [filters])
@@ -273,9 +304,11 @@ export default function Explore() {
             </div>
           ) : (results.data?.rows.length ?? 0) === 0 ? (
             <Empty
-              title="Nothing matches"
+              title={uncredited ? `No recorded work for ${uncredited}` : 'Nothing matches'}
               body={
-                activeCount > 0
+                uncredited
+                  ? `${uncredited} is in the catalog, but no series has a credit or appearance recorded yet. Credits arrive with each issue harvest, so this fills in over time rather than meaning they did no work.`
+                  : activeCount > 0
                   ? 'Try removing a filter — exclusions in particular can empty a result set fast.'
                   : debounced.q.trim() ? 'Try another title or a shorter search.' : 'The catalog has no series loaded yet.'
               }
