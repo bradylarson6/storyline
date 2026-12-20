@@ -40,12 +40,30 @@ export interface MatchedEntry extends ParsedEntry {
 /** Above this the top candidate is pre-selected; below it the user must look. */
 export const CONFIDENT = 0.8
 
-async function candidatesFor(q: string, yearHint: number | null): Promise<SeriesCandidate[]> {
+/**
+ * One cache per import run, not a module-level one.
+ *
+ * A playlist paste repeats the same handful of series across its journeys --
+ * a Spider-Man playlist asks about "The Amazing Spider-Man (1963)" in six of
+ * them -- and each ask is a round trip plus a trigram scan over 18,149 series.
+ * Scoping the cache to the run means a re-import after the catalog has grown
+ * still sees the new rows.
+ */
+export type CandidateCache = Map<string, SeriesCandidate[]>
+
+async function candidatesFor(
+  q: string, yearHint: number | null, cache?: CandidateCache,
+): Promise<SeriesCandidate[]> {
+  const key = `${q.toLowerCase()}|${yearHint ?? ''}`
+  const hit = cache?.get(key)
+  if (hit) return hit
   const { data, error } = await supabase.rpc('match_series_candidates', {
     q, year_hint: yearHint, limit_n: 6,
   })
   if (error) throw error
-  return (data ?? []) as SeriesCandidate[]
+  const rows = (data ?? []) as SeriesCandidate[]
+  cache?.set(key, rows)
+  return rows
 }
 
 const score = (c: SeriesCandidate[]) => c[0]?.score ?? 0
@@ -92,8 +110,17 @@ function nameVariants(name: string): string[] {
   return [...new Set(out)]
 }
 
-export async function matchEntries(text: string): Promise<MatchedEntry[]> {
-  const parsed = parseReadingOrder(text)
+/**
+ * Match already-parsed lines against the catalog.
+ *
+ * Split out from matchEntries so a playlist import can run the SAME matcher
+ * over each journey's lines -- the retry-on-shortened-name behaviour, the tie
+ * detection and the confidence threshold are the ones a single-order paste
+ * gets, not a second implementation that drifts from it.
+ */
+export async function matchParsedEntries(
+  parsed: ParsedEntry[], cache: CandidateCache = new Map(),
+): Promise<MatchedEntry[]> {
   const out: MatchedEntry[] = []
 
   for (const p of parsed) {
@@ -101,7 +128,7 @@ export async function matchEntries(text: string): Promise<MatchedEntry[]> {
       out.push({ ...p, candidates: [], chosen: null, resolvedIssueIds: [], missingIssueNumbers: [] })
       continue
     }
-    let candidates = await candidatesFor(p.seriesName, p.volumeYear)
+    let candidates = await candidatesFor(p.seriesName, p.volumeYear, cache)
 
     // A weak top score usually means the line carries an arc label as well as
     // a title, which crossover orders do constantly, at either end:
@@ -111,7 +138,7 @@ export async function matchEntries(text: string): Promise<MatchedEntry[]> {
     // already failed, so a clean paste costs nothing extra.
     if (score(candidates) < CONFIDENT) {
       for (const variant of nameVariants(p.seriesName)) {
-        const alt = await candidatesFor(variant, p.volumeYear)
+        const alt = await candidatesFor(variant, p.volumeYear, cache)
         if (score(alt) > score(candidates)) candidates = alt
         if (score(candidates) >= CONFIDENT) break
       }
@@ -127,6 +154,10 @@ export async function matchEntries(text: string): Promise<MatchedEntry[]> {
     })
   }
   return out
+}
+
+export async function matchEntries(text: string): Promise<MatchedEntry[]> {
+  return matchParsedEntries(parseReadingOrder(text))
 }
 
 /**

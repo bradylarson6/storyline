@@ -88,6 +88,14 @@ export const HeartIcon = ({ className = base, strokeWidth = 1.8 }: P) => (
     <path d="M12 20s-7.5-4.6-7.5-9.4A4.1 4.1 0 0 1 12 7.8a4.1 4.1 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z" />
   </svg>
 )
+export const GripIcon = ({ className = 'w-4 h-4' }: P) => (
+  <svg viewBox="0 0 20 20" className={className} fill="currentColor" aria-hidden>
+    <circle cx="7" cy="5" r="1.4" /><circle cx="13" cy="5" r="1.4" />
+    <circle cx="7" cy="10" r="1.4" /><circle cx="13" cy="10" r="1.4" />
+    <circle cx="7" cy="15" r="1.4" /><circle cx="13" cy="15" r="1.4" />
+  </svg>
+)
+
 export const TrashIcon = ({ className = 'w-4 h-4', strokeWidth = 1.8 }: P) => (
   <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 7h16M9 7V5h6v2M6.5 7l.8 12.1A1 1 0 0 0 8.3 20h7.4a1 1 0 0 0 1-0.9L17.5 7" />

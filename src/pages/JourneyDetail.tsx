@@ -4,14 +4,14 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAsync, useLocal } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { useProgress } from '@/hooks/useProgress'
-import { JourneyOrder } from '@/components/JourneyOrder'
+import { JourneyOrder, groupEntries, type Hydrated } from '@/components/JourneyOrder'
 import * as db from '@/lib/db'
 import { addSeriesToJourney } from '@/lib/importOrder'
 import {
   Cover, Button, Tag, Empty, ErrorBox, ProgressBar, useToast, Unknown, IconButton, Sheet,
 } from '@/components/ui'
-import { CheckIcon, PlayIcon, InfoIcon, PlusIcon, SearchIcon, LibraryIcon } from '@/components/Icons'
-import { pct } from '@/lib/format'
+import { CheckIcon, PlayIcon, InfoIcon, PlusIcon, SearchIcon, LibraryIcon, ListIcon } from '@/components/Icons'
+import { pct, plural } from '@/lib/format'
 import type { JourneyLevel } from '@/types/db'
 
 type Tab = 'overview' | 'order' | 'details'
@@ -34,6 +34,8 @@ export default function JourneyDetail() {
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
+  const [playlistOpen, setPlaylistOpen] = useState(false)
+  const [splitOpen, setSplitOpen] = useState(false)
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -101,6 +103,16 @@ export default function JourneyDetail() {
     [addOpen, q],
   )
 
+  // Which playlists already hold this journey. Membership is a reference, so
+  // the same journey can be in several at once with one reading position.
+  const playlists = useAsync(
+    () => (user ? db.listPlaylists() : Promise.resolve([])), [user?.id, playlistOpen],
+  )
+  const inPlaylists = useAsync(
+    () => (user && jid ? db.listJourneyPlaylists(jid) : Promise.resolve([])),
+    [user?.id, jid, playlistOpen],
+  )
+
   const updateAvailable =
     saved.data && version.data && saved.data.version_id !== version.data.id
 
@@ -138,6 +150,30 @@ export default function JourneyDetail() {
         : `Added ${res.added} issue${res.added === 1 ? '' : 's'} from ${name}`)
     } catch (e) {
       toast.push(e instanceof Error ? e.message : 'Could not add', 'err')
+    } finally { setBusy(false) }
+  }
+
+  async function addToPlaylist(playlistId: string) {
+    if (!jid) return
+    setBusy(true)
+    try {
+      await db.attachJourneyToPlaylist(playlistId, jid)
+      inPlaylists.reload()
+      toast.push('Added to the playlist — your reading progress came with it')
+    } catch (e) {
+      toast.push(e instanceof Error ? e.message : 'Could not add to that playlist', 'err')
+    } finally { setBusy(false) }
+  }
+
+  async function removeFromPlaylist(playlistId: string) {
+    if (!jid) return
+    setBusy(true)
+    try {
+      await db.detachJourneyFromPlaylist(playlistId, jid)
+      inPlaylists.reload()
+      toast.push('Removed from that playlist')
+    } catch (e) {
+      toast.push(e instanceof Error ? e.message : 'Could not remove', 'err')
     } finally { setBusy(false) }
   }
 
@@ -206,6 +242,14 @@ export default function JourneyDetail() {
               <Link to="/library?view=journeys" className="focusable inline-flex min-h-12 items-center gap-2 rounded-lg border border-line-hi px-3 text-sm font-semibold hover:bg-surface">
                 <LibraryIcon className="h-4 w-4" /> In your Library
               </Link>
+            ) : null}
+            {user ? (
+              <Button size="lg" onClick={() => setPlaylistOpen(true)}>
+                <ListIcon className="h-4 w-4" />
+                {inPlaylists.data?.length
+                  ? `In ${inPlaylists.data.length} playlist${inPlaylists.data.length === 1 ? '' : 's'}`
+                  : 'Add to playlist'}
+              </Button>
             ) : null}
             {saved.data ? (
               <IconButton
@@ -342,6 +386,9 @@ export default function JourneyDetail() {
                   <Button size="sm" onClick={() => setAddOpen(true)}>
                     <PlusIcon className="h-3.5 w-3.5" /> Add a series
                   </Button>
+                  {(entries.data?.length ?? 0) > 1 ? (
+                    <Button size="sm" onClick={() => setSplitOpen(true)}>Split up</Button>
+                  ) : null}
                 </>
               ) : (
                 <Button size="sm" busy={busy} onClick={makeCopy}>
@@ -481,7 +528,203 @@ export default function JourneyDetail() {
           on demand, which takes a few seconds.
         </p>
       </Sheet>
+
+      {/* ----------------------- playlists this is in --------------------- */}
+      <Sheet open={playlistOpen} onClose={() => setPlaylistOpen(false)} title="Playlists">
+        {playlists.loading ? (
+          <p role="status" className="text-sm text-ink-2">Loading your playlists…</p>
+        ) : playlists.data?.length ? (
+          <div className="flex flex-col gap-1.5">
+            {playlists.data.map((playlist) => {
+              const held = (inPlaylists.data ?? []).includes(playlist.id)
+              return (
+                <button
+                  key={playlist.id} type="button" disabled={busy}
+                  onClick={() => (held ? removeFromPlaylist(playlist.id) : addToPlaylist(playlist.id))}
+                  aria-pressed={held}
+                  className={`focusable flex min-h-[52px] items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors disabled:opacity-50 ${
+                    held ? 'border-accent/60 bg-accent/10' : 'border-line-hi bg-surface'
+                  }`}
+                >
+                  <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border ${
+                    held ? 'border-accent bg-accent text-white' : 'border-line-hi text-transparent'
+                  }`}>
+                    <CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
+                  <span className="min-w-0 flex-1 text-[13.5px] font-semibold leading-snug">{playlist.name}</span>
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="text-sm leading-relaxed text-ink-2">
+            You have no playlists yet. Create one in your Library, then add this journey to it.
+          </p>
+        )}
+        <p className="mt-4 border-t border-line pt-3 text-[12px] leading-relaxed text-ink-3">
+          A playlist holds journeys by reference. This journey can be in as many as you
+          like, and an issue you read counts once, everywhere it appears.
+        </p>
+      </Sheet>
+
+      {/* -------------------------- split it up --------------------------- */}
+      {mine && splitOpen ? (
+        <SplitJourneySheet
+          journeyId={jid!}
+          journeyTitle={j.title}
+          entries={entries.data ?? []}
+          hydrated={hydrated.data ?? null}
+          onClose={() => setSplitOpen(false)}
+          onDone={(playlistId) => {
+            setSplitOpen(false)
+            entries.reload()
+            if (playlistId) nav(`/playlist/${playlistId}`)
+          }}
+        />
+      ) : null}
     </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Splitting a long journey into named ones                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A 300-issue "everything Spider-Man" order is a list, not a reading order.
+ * Splitting it into named runs is what makes it usable -- and the natural
+ * boundaries are already on screen: consecutive runs of one series, the same
+ * grouping the reading order itself displays.
+ *
+ * The entries MOVE. Nothing is duplicated and no reading progress is touched:
+ * progress is keyed on (user, issue) and only rows that REFERENCE issues move.
+ */
+function SplitJourneySheet({
+  journeyId, journeyTitle, entries, hydrated, onClose, onDone,
+}: {
+  journeyId: string
+  journeyTitle: string
+  entries: db.JourneyEntryRow[]
+  hydrated: Hydrated | null
+  onClose: () => void
+  onDone: (playlistId: string | null) => void
+}) {
+  const toast = useToast()
+  const { user } = useAuth()
+  const groups = useMemo(() => groupEntries(entries, hydrated), [entries, hydrated])
+  const [parts, setParts] = useState(() => groups.map((g) => ({ key: g.key, title: g.label, on: true })))
+  const [destination, setDestination] = useState<string>('new')
+  const [busy, setBusy] = useState(false)
+  const playlists = useAsync(() => (user ? db.listPlaylists() : Promise.resolve([])), [user?.id])
+
+  const chosen = parts.filter((p) => p.on)
+  const coveredEntries = groups
+    .filter((g) => parts.find((p) => p.key === g.key)?.on)
+    .reduce((n, g) => n + g.entries.length, 0)
+  const leftover = entries.length - coveredEntries
+
+  async function run() {
+    if (!user || chosen.length === 0 || busy) return
+    setBusy(true)
+    try {
+      let playlistId: string | null = null
+      if (destination === 'new') {
+        const playlist = await db.createPlaylist(user.id, journeyTitle, 'manual', null,
+          `Split out of the “${journeyTitle}” reading order.`)
+        playlistId = playlist.id
+      } else if (destination !== 'none') {
+        playlistId = destination
+      }
+
+      const payload = groups
+        .filter((g) => parts.find((p) => p.key === g.key)?.on)
+        .map((g) => ({
+          title: parts.find((p) => p.key === g.key)?.title.trim() || g.label,
+          entry_ids: g.entries.map((e) => e.id),
+        }))
+
+      const made = await db.splitJourney(journeyId, payload, playlistId, false)
+      toast.push(`Split into ${made.length} journey${made.length === 1 ? '' : 's'} — nothing you have read changed`)
+      onDone(playlistId)
+    } catch (e) {
+      toast.push(e instanceof Error ? e.message : 'Could not split this journey', 'err')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet
+      open onClose={onClose} title="Split into journeys" wide
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" busy={busy} disabled={chosen.length === 0} onClick={run}>
+            Split into {chosen.length}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-[13px] leading-relaxed text-ink-2">
+        Each run of one series becomes its own journey, in the order it is read now.
+        Rename any of them, or leave one out to keep it here.
+      </p>
+
+      <div className="mt-3 flex flex-col gap-2">
+        {groups.map((g) => {
+          const part = parts.find((p) => p.key === g.key)!
+          return (
+            <div key={g.key} className={`rounded-xl border px-3 py-2.5 transition-colors ${
+              part.on ? 'border-line-hi bg-surface' : 'border-line bg-transparent opacity-60'
+            }`}>
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setParts((list) => list.map((p) => (p.key === g.key ? { ...p, on: !p.on } : p)))}
+                  aria-pressed={part.on}
+                  aria-label={part.on ? `Leave ${g.label} in the original` : `Split ${g.label} out`}
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-md border transition-colors ${
+                    part.on ? 'border-accent bg-accent text-white' : 'border-line-hi text-transparent'
+                  }`}
+                >
+                  <CheckIcon className="h-4 w-4" strokeWidth={3} />
+                </button>
+                <input
+                  value={part.title}
+                  disabled={!part.on}
+                  onChange={(e) => setParts((list) => list.map((p) => (p.key === g.key ? { ...p, title: e.target.value } : p)))}
+                  aria-label={`Name for the journey from ${g.label}`}
+                  className="focusable h-11 min-w-0 flex-1 rounded-lg border border-line bg-elev px-3 text-[14px] font-semibold text-ink disabled:opacity-60"
+                />
+              </div>
+              <p className="mt-1.5 pl-[38px] text-[12px] text-ink-3">
+                {plural(g.entries.length, 'entry', 'entries')} · {g.label}
+              </p>
+            </div>
+          )
+        })}
+      </div>
+
+      <label className="mt-4 block text-[13px] font-semibold text-ink-2">
+        Put them in
+        <select
+          value={destination}
+          onChange={(e) => setDestination(e.target.value)}
+          className="focusable mt-1.5 h-11 w-full rounded-lg border border-line-hi bg-surface px-3 text-[14px] font-normal text-ink"
+        >
+          <option value="new">A new playlist called “{journeyTitle}”</option>
+          {(playlists.data ?? []).map((playlist) => (
+            <option key={playlist.id} value={playlist.id}>{playlist.name}</option>
+          ))}
+          <option value="none">No playlist, just split them</option>
+        </select>
+      </label>
+
+      <p className="mt-4 border-t border-line pt-3 text-[12px] leading-relaxed text-ink-3">
+        The entries move out of “{journeyTitle}”, which keeps {plural(leftover, 'entry', 'entries')}.
+        Nothing is copied and nothing you have read changes: progress is stored against the
+        issues themselves.
+      </p>
+    </Sheet>
   )
 }
 

@@ -850,3 +850,137 @@ export async function findSeries(q: string, limit = 8): Promise<SeriesPick[]> {
   if (error) throw error
   return (data ?? []) as SeriesPick[]
 }
+
+/* ------------------------------------------------------------------ */
+/* Journeys inside playlists                                          */
+/*                                                                    */
+/* Playlist -> Journeys -> Issues. Membership is by reference:         */
+/* `playlist_journeys` holds (playlist, journey, position) and nothing */
+/* else, so a journey can sit in several playlists at once and still   */
+/* have exactly one reading position per issue.                        */
+/* ------------------------------------------------------------------ */
+
+export interface PlaylistJourney {
+  journey_id: string
+  slug: string
+  title: string
+  description: string | null
+  cover_url: string | null
+  position: number
+  /** The version this reader is on: their pinned one, else the current one. */
+  version_id: string | null
+  version: number | null
+  /** Every entry, including series-level ones with no issues yet. */
+  entry_count: number
+  /** Distinct issues and books, which is what progress can be counted over. */
+  trackable: number
+  done: number
+  /** The caller owns it, so it can be edited and split. */
+  is_mine: boolean
+}
+
+export async function listPlaylistJourneys(playlistId: string): Promise<PlaylistJourney[]> {
+  const { data, error } = await supabase.rpc('playlist_journey_progress', {
+    p_playlist_id: playlistId,
+  })
+  if (error) throw error
+  return (data ?? []) as PlaylistJourney[]
+}
+
+export interface PlaylistRollup {
+  trackable: number
+  done: number
+  journey_count: number
+  direct_count: number
+}
+
+/**
+ * Aggregate progress over a playlist: its own entries plus everything its
+ * journeys reach, counted once each. Summing the per-journey figures would
+ * double-count an issue two journeys share.
+ */
+export async function getPlaylistProgress(playlistId: string): Promise<PlaylistRollup> {
+  const { data, error } = await supabase.rpc('playlist_progress', { p_playlist_id: playlistId })
+  if (error) throw error
+  const row = (Array.isArray(data) ? data[0] : data) as PlaylistRollup | null
+  return row ?? { trackable: 0, done: 0, journey_count: 0, direct_count: 0 }
+}
+
+/**
+ * Put a journey in a playlist. Idempotent, and a reference rather than a copy,
+ * so no reading progress moves, changes or is duplicated.
+ */
+export async function attachJourneyToPlaylist(playlistId: string, journeyId: string) {
+  const { error } = await supabase.rpc('attach_journey_to_playlist', {
+    p_playlist_id: playlistId, p_journey_id: journeyId,
+  })
+  if (error) throw error
+}
+
+/** Take a journey out of a playlist. The journey itself is untouched. */
+export async function detachJourneyFromPlaylist(playlistId: string, journeyId: string) {
+  const { error } = await supabase
+    .from('playlist_journeys').delete()
+    .eq('playlist_id', playlistId).eq('journey_id', journeyId)
+  if (error) throw error
+}
+
+/** Rewrite the order of a playlist's journeys. Must list every one of them. */
+export async function reorderPlaylistJourneys(playlistId: string, journeyIds: string[]) {
+  const { data, error } = await supabase.rpc('reorder_playlist_journeys', {
+    p_playlist_id: playlistId, p_journey_ids: journeyIds,
+  })
+  if (error) throw error
+  return (data ?? 0) as number
+}
+
+/** Which of the caller's playlists hold this journey. */
+export async function listJourneyPlaylists(journeyId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('playlist_journeys').select('playlist_id').eq('journey_id', journeyId)
+  if (error) throw error
+  return (data ?? []).map((r) => r.playlist_id as string)
+}
+
+export interface JourneySplitPart {
+  title: string
+  entry_ids: string[]
+}
+
+/**
+ * Split one journey into several named ones.
+ *
+ * The entries MOVE unless keepSource is true. Reading progress is keyed on
+ * (user, issue), and this only moves rows that reference issues, so an issue
+ * read before the split is read after it.
+ */
+export async function splitJourney(
+  journeyId: string, parts: JourneySplitPart[],
+  playlistId: string | null = null, keepSource = false,
+) {
+  const { data, error } = await supabase.rpc('split_journey', {
+    p_journey_id: journeyId, p_parts: parts,
+    p_playlist_id: playlistId, p_keep_source: keepSource,
+  })
+  if (error) throw error
+  return (data ?? []) as {
+    journey_id: string; journey_slug: string; journey_title: string; entries: number
+  }[]
+}
+
+/**
+ * Delete a journey the caller owns.
+ *
+ * Reading progress is not affected: it lives on the issues, not on the journey
+ * that pointed at them.
+ */
+export async function deleteJourney(journeyId: string) {
+  const { error } = await supabase.from('journeys').delete().eq('id', journeyId)
+  if (error) throw error
+}
+
+/** Rename a journey the caller owns. */
+export async function renameJourney(journeyId: string, title: string) {
+  const { error } = await supabase.from('journeys').update({ title }).eq('id', journeyId)
+  if (error) throw error
+}
