@@ -127,6 +127,18 @@ Last updated: 2026-12-20
   journey is reviewed and editable before anything is written.
   `create_playlist_with_journeys` writes the playlist and all its journeys in
   one transaction.
+- **Folders nest, and things can be filed into them.** Folder -> folder ->
+  playlist -> journey -> issues, as deep as you like: a "Star Wars" folder
+  holding a "Darth Vader" folder holding playlists, more folders, or journeys
+  pinned straight in. The shape was already in the schema; what was missing
+  was the filing, so `move_folder` and `move_playlist_to_folder` were added
+  with the checks RLS cannot express -- a recursive guard that refuses to drop
+  a folder inside its own branch (which would take the branch off the tree
+  where nothing could reach it again), and an ownership check on the
+  destination, which the plain foreign key does not do. `folder_counts()`
+  returns what is in every folder in one round trip, direct and whole-branch.
+  Deleting a folder deletes the folders inside it and nothing else: playlists
+  return to the top level, journeys and every reading position are untouched.
 - **An existing journey can be moved or split.** A journey detail page can join
   or leave any playlist without touching progress, and `split_journey` breaks a
   long journey into named parts — defaulted to its consecutive series runs,

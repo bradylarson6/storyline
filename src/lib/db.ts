@@ -475,6 +475,51 @@ export async function createFolder(userId: string, name: string, parentId: strin
   return data as Folder
 }
 
+export async function renameFolder(id: string, name: string) {
+  const { error } = await supabase.from('folders').update({ name }).eq('id', id)
+  if (error) throw error
+}
+
+/**
+ * Deletes a folder and every folder inside it. Playlists are not deleted:
+ * `playlists.folder_id` is ON DELETE SET NULL, so they return to the top
+ * level. Journeys are not deleted either -- `folder_journeys` only holds the
+ * link, and the journey itself keeps its entries and every reading position.
+ */
+export async function deleteFolder(id: string) {
+  const { error } = await supabase.from('folders').delete().eq('id', id)
+  if (error) throw error
+}
+
+/**
+ * Re-parents a folder. Goes through the server function rather than a plain
+ * update because the destination has to be checked: a folder moved inside its
+ * own branch would take the whole branch off the tree, where nothing could
+ * reach it again.
+ */
+export async function moveFolder(id: string, parentId: string | null) {
+  const { error } = await supabase.rpc('move_folder', {
+    p_folder_id: id, p_new_parent_id: parentId,
+  })
+  if (error) throw error
+}
+
+export interface FolderCounts {
+  folder_id: string
+  direct_folders: number
+  direct_playlists: number
+  direct_journeys: number
+  total_playlists: number
+  total_journeys: number
+}
+
+/** Contents of every one of your folders, in one round trip. */
+export async function getFolderCounts(): Promise<Map<string, FolderCounts>> {
+  const { data, error } = await supabase.rpc('folder_counts')
+  if (error) throw error
+  return new Map(((data ?? []) as FolderCounts[]).map((row) => [row.folder_id, row]))
+}
+
 export async function createPlaylist(
   userId: string, name: string, kind: PlaylistKind = 'manual',
   folderId: string | null = null, description: string | null = null,
@@ -498,8 +543,15 @@ export async function renamePlaylist(id: string, name: string) {
   if (error) throw error
 }
 
+/**
+ * Files a playlist into a folder, or back to the top level with null. Goes
+ * through the server function because `playlists.folder_id` has a foreign key
+ * to `folders` but no ownership check, and RLS cannot express one.
+ */
 export async function movePlaylist(id: string, folderId: string | null) {
-  const { error } = await supabase.from('playlists').update({ folder_id: folderId }).eq('id', id)
+  const { error } = await supabase.rpc('move_playlist_to_folder', {
+    p_playlist_id: id, p_folder_id: folderId,
+  })
   if (error) throw error
 }
 
