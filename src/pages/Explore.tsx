@@ -267,7 +267,7 @@ export default function Explore() {
               value={filters.sort}
               onChange={(e) => setFilters({ ...filters, sort: e.target.value as FilterState['sort'] })}
               aria-label="Sort results"
-              className="focusable h-8 rounded-lg border border-line-hi bg-surface px-2 text-[12.5px] font-semibold text-ink-2"
+              className="focusable h-10 rounded-lg border border-line-hi bg-surface px-2 text-[12.5px] font-semibold text-ink-2 sm:h-8"
             >
               <option value="relevance">Relevance</option>
               <option value="title_asc">Title A–Z</option>

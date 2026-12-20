@@ -128,7 +128,7 @@ export default function Home() {
           title={journeys.data?.mine?.length ? 'Your journeys' : 'Curated journeys'}
           sub={journeys.data?.mine?.length ? undefined : 'Hand-built reading orders'}
           action={
-            <Link to="/journeys" className="focusable flex shrink-0 items-center gap-0.5 text-[12.5px] font-semibold text-ink-3 hover:text-ink">
+            <Link to="/journeys" className="focusable -my-2 flex min-h-10 shrink-0 items-center gap-0.5 py-2 text-[12.5px] font-semibold text-ink-3 hover:text-ink">
               See all <ChevronIcon className="h-3.5 w-3.5" />
             </Link>
           }
@@ -160,7 +160,7 @@ export default function Home() {
           title="Good places to start"
           sub="Short runs and self-contained stories"
           action={
-            <Link to="/explore" className="focusable flex shrink-0 items-center gap-0.5 text-[12.5px] font-semibold text-ink-3 hover:text-ink">
+            <Link to="/explore" className="focusable -my-2 flex min-h-10 shrink-0 items-center gap-0.5 py-2 text-[12.5px] font-semibold text-ink-3 hover:text-ink">
               Explore <ChevronIcon className="h-3.5 w-3.5" />
             </Link>
           }

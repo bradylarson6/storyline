@@ -31,18 +31,25 @@ export function IssueRow({
   const sub = issue.issue_title || (issue.title !== seriesName ? issue.title : null)
   return (
     <div className="group flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-white/[0.04]">
+      {/* The box stays 26px; the TAP TARGET is 44, because marking issues read
+          is the thing this app is for and it is done with a thumb, dozens of
+          times in a row, next to a link that navigates away if missed. */}
       <button
         type="button"
         onClick={onToggle}
         aria-pressed={done}
         aria-label={done ? `Mark ${label} unread` : `Mark ${label} read`}
-        className={`focusable grid h-[26px] w-[26px] shrink-0 place-items-center rounded-md border transition-colors ${
-          done
-            ? 'border-done bg-done text-black'
-            : 'border-line-hi text-transparent hover:border-ink-3'
-        }`}
+        className="focusable -my-1.5 -ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg sm:-ml-0.5 sm:h-9 sm:w-9"
       >
-        <CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />
+        <span
+          className={`grid h-[26px] w-[26px] place-items-center rounded-md border transition-colors ${
+            done
+              ? 'border-done bg-done text-black'
+              : 'border-line-hi text-transparent group-hover:border-ink-3'
+          }`}
+        >
+          <CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />
+        </span>
       </button>
 
       {index != null ? (
@@ -127,7 +134,7 @@ export function IssueList({
         <span className="text-[13px] tnum text-ink-3">{pct(doneCount, issues.length)}%</span>
         <div className="ml-auto flex flex-wrap gap-2">
           <Button
-            size="sm" busy={busy}
+            size="sm" busy={busy} className="h-10 sm:h-8"
             onClick={() => guard(async () => {
               await onBulk(issues.map((i) => i.issue_id), 'completed')
               toast.push(`Marked all ${issues.length} read`)
@@ -137,7 +144,7 @@ export function IssueList({
           </Button>
           {doneCount > 0 ? (
             <Button
-              size="sm" variant="ghost" busy={busy}
+              size="sm" variant="ghost" busy={busy} className="h-10 sm:h-8"
               onClick={() => guard(async () => {
                 await onBulk(doneIds.map((i) => i.issue_id), 'unread')
                 toast.push('Progress cleared')
@@ -161,7 +168,7 @@ export function IssueList({
           <div className="relative">
             <select
               id="markthrough" value={through} onChange={(e) => setThrough(e.target.value)}
-              className="focusable h-8 appearance-none rounded-lg border border-line-hi bg-surface pl-2.5 pr-7 text-[12.5px] font-semibold text-ink"
+              className="focusable h-11 appearance-none rounded-lg border border-line-hi bg-surface pl-3 pr-7 text-[12.5px] font-semibold text-ink sm:h-8 sm:pl-2.5"
             >
               <option value="">Choose an issue…</option>
               {issues.map((i) => (
@@ -172,7 +179,8 @@ export function IssueList({
             </select>
             <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-3" />
           </div>
-          <Button size="sm" variant="primary" disabled={!through} busy={busy} onClick={markThrough}>
+          <Button size="sm" variant="primary" disabled={!through} busy={busy} onClick={markThrough}
+            className="h-11 sm:h-8">
             Apply
           </Button>
         </div>

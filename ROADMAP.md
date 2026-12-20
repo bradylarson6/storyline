@@ -6,7 +6,7 @@ Living status document. Update it in the same commit as the work it describes.
 **Supabase:** project ref `bbhtkpyrbytjgiwnnulv` (us-east-1, free tier)
 **Repo:** `bradylarson6/storyline` — `main` is deployable
 
-Last updated: 2026-11-26
+Last updated: 2026-12-20
 
 ---
 
@@ -109,8 +109,36 @@ Last updated: 2026-11-26
 - A multi-volume book series is a `series` row with `media = 'book'`: its page
   lists volumes instead of issues and never calls Metron, which has nothing for
   prose and a 20 request/minute budget worth protecting.
+- **Playlists hold journeys.** `playlist_journeys` is a join table, not a copy:
+  the same journey can sit in several playlists and still have one
+  `reading_progress` row per issue, so finishing an issue in one place shows
+  everywhere. A playlist detail page lists its journeys with per-journey and
+  roll-up progress, collapsible issue lists, pointer-event drag reordering that
+  works on touch, and keyboard reordering. `playlist_progress` counts a shared
+  issue once.
+- **A whole playlist imports in one paste.** A first-level heading names the
+  playlist, second-level headings name the journeys, and the lines under each
+  become its issues. Markdown markers are optional — when a copy strips them,
+  blank-line-separated sections are read the same way, and a heading is only
+  treated as one when the lines around it are comics, so a flat crossover order
+  or a plain list of series still imports as it did before. Parsing is
+  deterministic and unit-tested (18 cases); matching reuses the existing
+  trigram matcher with one shared candidate cache across journeys, and every
+  journey is reviewed and editable before anything is written.
+  `create_playlist_with_journeys` writes the playlist and all its journeys in
+  one transaction.
+- **An existing journey can be moved or split.** A journey detail page can join
+  or leave any playlist without touching progress, and `split_journey` breaks a
+  long journey into named parts — defaulted to its consecutive series runs,
+  validated whole before anything moves, and optionally dropped straight into a
+  new or existing playlist.
 - **iPad layout verified at 834×1112**: sidebar replaces the tab bar, filters
   become a permanent left rail, grid reflows to 5 columns.
+- **Phone pass at 375×812**, measured in a browser rather than eyeballed: no
+  horizontal overflow on any page checked; controls are 16px on a coarse
+  pointer so iOS Safari stops zooming the page on focus; small buttons, chips,
+  checkbox rows, facet inputs and inline links all reach a 38–44px touch
+  target below `sm:` and are unchanged from `sm:` up.
 - PWA manifest, iOS standalone meta, SPA fallback, security headers.
 - **Deployed and verified in a browser.**
 
@@ -129,7 +157,7 @@ Last updated: 2026-11-26
 | 11 | Book publishers come from Open Library verbatim, so near-duplicates exist: "Del Rey", "Del Ray" (their typo) and "Del Rey, an imprint of Random House" are three rows. They are invisible in Explore, whose publisher facet is derived from `series_facets` and so only sees comic publishers, but they do show on a book page. Normalising them means a mapping table, not a guess. | Low | Claude Code |
 | 13 | **Explore filter coverage is limited by its data source.** Creator links from search and issue details can yield an empty result because `series_facets` reads series credits only. Publisher choices are capped at 60 by `explore_facets`; Explore discloses the cap. Books in Explore still use series facets, while smart playlists include book-level credits and genres through `readable_units`. Sparse universe, continuity, character, genre, and theme coverage needs verified catalog links. | High | Claude Code |
 | 14 | **Array rule null checks need array-aware semantics.** The compiler applies SQL null checks even though readable-unit array fields default to empty arrays. The current UI does not emit these operators for array fields. | Low | Claude Code |
-| 6 | Most screens still have no visual verification — only Home, Explore, Journeys and a journey detail have been looked at in a browser. | Medium | Codex |
+| 6 | Visual verification is still partial. Looked at in a browser at 375×812: Home, Explore (including the filter sheet), Journeys, a journey detail, a series detail, sign-in, and the playlist import review end to end through the dev-only `/import-preview` route. **Not looked at: every signed-in screen** — Library, playlist detail, the new playlist journey list, the split sheet and read history — because this session had no account to sign in with, and signing in would have sent credentials to the hosted Supabase project. Their data layer was rehearsed against a real Postgres instead. | Medium | Codex |
 | 7 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
 | 8 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
 | 9 | A session token for the one account was pasted into a chat transcript during verification on 2026-11-25. The access token expires an hour after issue, but the refresh token should be revoked (Supabase → Authentication → Users → sign out) or the password changed. | Medium | Brady |

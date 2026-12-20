@@ -61,7 +61,7 @@ function FacetList({
       {search && values.length > 12 ? (
         <input
           value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search available options" placeholder="Search options"
-          className="focusable mb-2 h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[13px] text-ink placeholder:text-ink-3"
+          className="focusable mb-2 h-11 w-full sm:h-9 rounded-lg border border-line bg-surface px-2.5 text-[13px] text-ink placeholder:text-ink-3"
         />
       ) : null}
       {shown.length === 0 ? <p className="px-2 py-3 text-sm text-ink-3">No matching options.</p> : null}
@@ -89,7 +89,7 @@ function FacetList({
                   onClick={() => onExclude(v.slug)}
                   title={isEx ? 'Stop excluding' : 'Exclude'}
                   aria-label={isEx ? `Stop excluding ${v.slug}` : `Exclude ${v.slug}`}
-                  className={`focusable grid h-7 w-7 shrink-0 place-items-center rounded-md transition-opacity ${
+                  className={`focusable grid h-9 w-9 shrink-0 sm:h-7 sm:w-7 place-items-center rounded-md transition-opacity ${
                     isEx
                       ? 'text-red-300 opacity-100'
                       : 'text-ink-3 hover:bg-white/10 hover:text-red-300'
@@ -123,14 +123,14 @@ function NumRange({
           aria-label={`${label} minimum`} type="number" inputMode="numeric" value={min ?? ''}
           placeholder={bounds.lo != null ? String(bounds.lo) : 'Any'}
           onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value), max)}
-          className="focusable h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 text-[13px] tnum text-ink placeholder:text-ink-3"
+          className="focusable h-11 min-w-0 flex-1 sm:h-9 rounded-lg border border-line bg-surface px-2.5 text-[13px] tnum text-ink placeholder:text-ink-3"
         />
         <span className="text-[12px] text-ink-3">to</span>
         <input
           aria-label={`${label} maximum`} type="number" inputMode="numeric" value={max ?? ''}
           placeholder={bounds.hi != null ? String(bounds.hi) : 'Any'}
           onChange={(e) => onChange(min, e.target.value === '' ? null : Number(e.target.value))}
-          className="focusable h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 text-[13px] tnum text-ink placeholder:text-ink-3"
+          className="focusable h-11 min-w-0 flex-1 sm:h-9 rounded-lg border border-line bg-surface px-2.5 text-[13px] tnum text-ink placeholder:text-ink-3"
         />
       </div>
     </div>
@@ -165,7 +165,7 @@ export function FilterBody({
       case 'universe':
         return (
           <div className="grid gap-5 sm:grid-cols-2">
-            <section>
+            <section className="min-w-0">
               <p className="mb-1 px-2 text-[12px] font-bold uppercase tracking-wide text-ink-3">Universe</p>
               <FacetList
                 values={facets?.universes ?? []} names={names}
@@ -180,7 +180,7 @@ export function FilterBody({
                 })}
               />
             </section>
-            <section>
+            <section className="min-w-0">
               <p className="mb-1 px-2 text-[12px] font-bold uppercase tracking-wide text-ink-3">Continuity</p>
               <FacetList
                 values={facets?.continuities ?? []} names={names}
@@ -226,7 +226,7 @@ export function FilterBody({
       case 'publication':
         return (
           <div className="grid gap-5 sm:grid-cols-2">
-            <section>
+            <section className="min-w-0">
               <p className="mb-1 px-2 text-[12px] font-bold uppercase tracking-wide text-ink-3">Publisher</p>
               <FacetList
                 values={facets?.publishers ?? []} names={names} selected={f.publishers}
@@ -236,7 +236,7 @@ export function FilterBody({
                 <p className="px-2 pt-2 text-xs text-ink-3">Showing up to 60 publishers. Search for a title to narrow the list.</p>
               ) : null}
             </section>
-            <div>
+            <div className="min-w-0">
               <section>
                 <p className="mb-1 px-2 text-[12px] font-bold uppercase tracking-wide text-ink-3">Status</p>
                 <FacetList
@@ -262,7 +262,7 @@ export function FilterBody({
       case 'genre':
         return (
           <div className="grid gap-5 sm:grid-cols-2">
-            <section>
+            <section className="min-w-0">
               <p className="mb-1 px-2 text-[12px] font-bold uppercase tracking-wide text-ink-3">Genre</p>
               <FacetList
                 values={facets?.genres ?? []} names={names}
@@ -278,7 +278,7 @@ export function FilterBody({
                 emptyNote="No genre options are available for these results."
               />
             </section>
-            <section>
+            <section className="min-w-0">
               <p className="mb-1 px-2 text-[12px] font-bold uppercase tracking-wide text-ink-3">Themes</p>
               <FacetList
                 values={facets?.themes ?? []} names={names} selected={f.themes}

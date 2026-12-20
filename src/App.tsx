@@ -79,6 +79,10 @@ export default function App() {
                 <Route path="/playlist/:id" element={<RequireAuth><PlaylistDetail /></RequireAuth>} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/import" element={<RequireAuth><ImportOrder /></RequireAuth>} />
+                {/* Dev-only, like /library-preview: the matcher reads public catalog
+                    tables, so the whole review screen can be exercised without an
+                    account. Saving still needs one and the page already says so. */}
+                {import.meta.env.DEV ? <Route path="/import-preview" element={<ImportOrder />} /> : null}
                 <Route
                   path="*"
                   element={

@@ -122,18 +122,18 @@ export default function Auth() {
           </p>
         ) : null}
 
-        <div className="mt-6 flex flex-col items-center gap-2.5 text-[13px]">
+        <div className="mt-5 flex flex-col items-center gap-0.5 text-[13px]">
           <button
             type="button"
             onClick={() => { setMode(mode === 'magic' ? 'password' : 'magic'); setMsg(null) }}
-            className="focusable text-ink-2 hover:text-ink"
+            className="focusable inline-flex min-h-11 items-center px-3 text-ink-2 hover:text-ink"
           >
             {mode === 'magic' ? 'Use a password instead' : 'Email me a sign-in link instead'}
           </button>
           {mode === 'password' ? (
             <button
               type="button" onClick={() => { setIsSignUp(!isSignUp); setMsg(null) }}
-              className="focusable text-ink-3 hover:text-ink-2"
+              className="focusable inline-flex min-h-11 items-center px-3 text-ink-3 hover:text-ink-2"
             >
               {isSignUp ? 'Already have an account? Sign in' : 'New here? Create an account'}
             </button>
@@ -141,7 +141,7 @@ export default function Auth() {
         </div>
 
         {import.meta.env.DEV ? (
-          <Link to="/library-preview" className="focusable mt-6 block text-center text-sm font-semibold text-ink underline">
+          <Link to="/library-preview" className="focusable mx-auto mt-4 flex min-h-11 items-center justify-center text-center text-sm font-semibold text-ink underline">
             Try the Library preview
           </Link>
         ) : null}

@@ -226,43 +226,48 @@ export default function JourneyDetail() {
             </p>
           ) : null}
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          {/* Phone: the primary action gets the full width and the secondary
+              ones share a row under it, rather than three buttons wrapping into
+              a ragged stack. */}
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <Button
               variant="primary" size="lg" busy={saving} onClick={() => saved.data && levelOptions.length <= 1 ? nav('/library?view=journeys') : void start()}
-              className="flex-1 sm:flex-none sm:px-10"
+              className="w-full sm:w-auto sm:px-10"
             >
               <PlayIcon className="h-4 w-4" />
               {saved.data && levelOptions.length > 1 ? 'Update level' : saved.data ? 'View Library' : 'Start journey'}
             </Button>
-            {!saved.data ? (
-              <Button size="lg" busy={saving} onClick={() => start(true)}>
-                <LibraryIcon className="h-4 w-4" /> Add to Library
-              </Button>
-            ) : levelOptions.length > 1 ? (
-              <Link to="/library?view=journeys" className="focusable inline-flex min-h-12 items-center gap-2 rounded-lg border border-line-hi px-3 text-sm font-semibold hover:bg-surface">
-                <LibraryIcon className="h-4 w-4" /> In your Library
-              </Link>
-            ) : null}
-            {user ? (
-              <Button size="lg" onClick={() => setPlaylistOpen(true)}>
-                <ListIcon className="h-4 w-4" />
-                {inPlaylists.data?.length
-                  ? `In ${inPlaylists.data.length} playlist${inPlaylists.data.length === 1 ? '' : 's'}`
-                  : 'Add to playlist'}
-              </Button>
-            ) : null}
-            {saved.data ? (
-              <IconButton
-                label="Remove from your journeys"
-                className="h-12 w-12 border border-line-hi bg-surface"
-                onClick={async () => {
-                  if (!jid) return
-                  await db.removeUserJourney(jid); saved.reload(); toast.push('Removed')
-                }}
-              >
-                <CheckIcon className="h-[18px] w-[18px] text-accent" />
-              </IconButton>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {!saved.data ? (
+                <Button size="lg" busy={saving} onClick={() => start(true)} className="flex-1 sm:flex-none">
+                  <LibraryIcon className="h-4 w-4" /> Add to Library
+                </Button>
+              ) : levelOptions.length > 1 ? (
+                <Link to="/library?view=journeys" className="focusable inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-line-hi px-3 text-sm font-semibold hover:bg-surface sm:flex-none">
+                  <LibraryIcon className="h-4 w-4" /> In your Library
+                </Link>
+              ) : null}
+              {user ? (
+                <Button size="lg" onClick={() => setPlaylistOpen(true)} className="flex-1 sm:flex-none">
+                  <ListIcon className="h-4 w-4" />
+                  {inPlaylists.data?.length
+                    ? `In ${inPlaylists.data.length} playlist${inPlaylists.data.length === 1 ? '' : 's'}`
+                    : 'Add to playlist'}
+                </Button>
+              ) : null}
+              {saved.data ? (
+                <IconButton
+                  label="Remove from your journeys"
+                  className="h-12 w-12 shrink-0 border border-line-hi bg-surface"
+                  onClick={async () => {
+                    if (!jid) return
+                    await db.removeUserJourney(jid); saved.reload(); toast.push('Removed')
+                  }}
+                >
+                  <CheckIcon className="h-[18px] w-[18px] text-accent" />
+                </IconButton>
+              ) : null}
+            </div>
           </div>
 
           {updateAvailable ? (

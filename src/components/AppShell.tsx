@@ -18,7 +18,7 @@ const NAV = [
 
 function Wordmark({ className = '' }: { className?: string }) {
   return (
-    <Link to="/" aria-label="Storyline home" className={`focusable flex items-center gap-2 ${className}`}>
+    <Link to="/" aria-label="Storyline home" className={`focusable -my-1.5 flex min-h-11 items-center gap-2 py-1.5 ${className}`}>
       <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden>
         <path d="M4 17.5 10 5h2.6l-6 12.5z" fill="var(--accent)" />
         <path d="M10.5 17.5 16.5 5H19l-6 12.5z" fill="var(--accent)" opacity=".55" />

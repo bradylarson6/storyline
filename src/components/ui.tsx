@@ -131,7 +131,7 @@ export function Chip({
   return (
     <Tag
       {...(onClick ? { type: 'button' as const, onClick } : {})}
-      className={`focusable inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors ${toneCls} ${className}`}
+      className={`focusable inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-colors sm:min-h-0 sm:px-3 ${toneCls} ${className}`}
     >
       {children}
       {onRemove ? (
@@ -139,7 +139,7 @@ export function Chip({
           type="button"
           aria-label="Remove filter"
           onClick={(e) => { e.stopPropagation(); onRemove() }}
-          className="-mr-1 ml-0.5 grid h-4 w-4 place-items-center rounded-full text-ink-3 hover:bg-white/10 hover:text-ink"
+          className="-my-2 -mr-1.5 ml-0.5 grid h-7 w-7 place-items-center rounded-full text-ink-3 hover:bg-white/10 hover:text-ink sm:-my-0 sm:-mr-1 sm:h-4 sm:w-4"
         >
           <CloseIcon className="h-3 w-3" strokeWidth={2.4} />
         </button>
@@ -187,7 +187,7 @@ export function Button({
     danger: 'bg-red-600/15 text-red-200 border border-red-500/30 hover:bg-red-600/25',
   }[variant]
   const s = {
-    sm: 'h-8 px-3 text-[12.5px] rounded-lg gap-1.5',
+    sm: 'h-10 px-3.5 text-[12.5px] rounded-lg gap-1.5 sm:h-8 sm:px-3',
     md: 'h-10 px-4 text-[13.5px] rounded-xl gap-2',
     lg: 'h-12 px-5 text-[15px] rounded-xl gap-2',
   }[size]
@@ -229,7 +229,7 @@ export function Checkbox({
   tone?: 'include' | 'exclude'
 }) {
   return (
-    <label className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2 py-[7px] hover:bg-white/[0.04] has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-accent">
+    <label className="flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2 py-[11px] sm:py-[7px] hover:bg-white/[0.04] has-[:focus-visible]:outline has-[:focus-visible]:outline-1 has-[:focus-visible]:outline-accent">
       <span
         className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border transition-colors ${
           checked
@@ -370,7 +370,9 @@ export function Sheet({
             <CloseIcon className="h-[18px] w-[18px]" />
           </IconButton>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
+        {/* overscroll-contain: without it, flicking past the end of a sheet on
+            iOS scrolls the page underneath and the sheet appears to jam. */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">{children}</div>
         {footer ? (
           <div className="flex justify-end gap-2 border-t border-line bg-bg/40 px-4 py-3 pb-safe sm:pb-3">{footer}</div>
         ) : null}

@@ -21,15 +21,37 @@
 }
 
 @layer base {
-  html { -webkit-tap-highlight-color: transparent; }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    /* Focusing or anchoring near the bottom of a page must not land the target
+       under the fixed tab bar. */
+    scroll-padding-bottom: calc(var(--safe-b) + 72px);
+  }
   body {
     @apply bg-bg text-ink font-sans antialiased;
     font-feature-settings: 'cv11', 'ss01';
     letter-spacing: -0.011em;
     overscroll-behavior-y: none;
+    /* A 40-character series title with no spaces is a real catalog value and
+       must wrap rather than push the page sideways on a 375px screen. */
+    overflow-wrap: break-word;
   }
   h1, h2, h3 { letter-spacing: -0.025em; }
   ::selection { background: var(--accent); color: #fff; }
+
+}
+
+/*
+ * iOS Safari zooms the whole page when a form control under 16px takes
+ * focus, and never zooms back out -- every search box, name field and
+ * issue picker in the app did this. It sits outside @layer base and is
+ * marked important on purpose: Tailwind's text-[13px] utilities would
+ * otherwise win on specificity. The type scale is unchanged on desktop,
+ * where there is no such behaviour and the smaller sizes are part of the
+ * design.
+ */
+@media (pointer: coarse) and (max-width: 767px) {
+  input, select, textarea { font-size: max(16px, 1rem) !important; }
 }
 
 @layer utilities {
