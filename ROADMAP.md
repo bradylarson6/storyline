@@ -146,6 +146,11 @@ Last updated: 2026-12-20
   new or existing playlist.
 - **iPad layout verified at 834×1112**: sidebar replaces the tab bar, filters
   become a permanent left rail, grid reflows to 5 columns.
+- A journey page no longer opens by declaring itself empty. The entry count
+  and the reading order waited on `entries`, which resolved to `[]` before the
+  version to read was known, so a 53-entry journey rendered "0 entries" and
+  "No entries at this level" first. That window is now part of the loading
+  state.
 - **Phone pass at 375×812**, measured in a browser rather than eyeballed: no
   horizontal overflow on any page checked; controls are 16px on a coarse
   pointer so iOS Safari stops zooming the page on focus; small buttons, chips,
@@ -170,6 +175,9 @@ Last updated: 2026-12-20
 | 13 | **Explore filter coverage is limited by its data source.** Creator links from search and issue details can yield an empty result because `series_facets` reads series credits only. Publisher choices are capped at 60 by `explore_facets`; Explore discloses the cap. Books in Explore still use series facets, while smart playlists include book-level credits and genres through `readable_units`. Sparse universe, continuity, character, genre, and theme coverage needs verified catalog links. | High | Claude Code |
 | 14 | **Array rule null checks need array-aware semantics.** The compiler applies SQL null checks even though readable-unit array fields default to empty arrays. The current UI does not emit these operators for array fields. | Low | Claude Code |
 | 6 | Visual verification is still partial. Looked at in a browser at 375×812: Home, Explore (including the filter sheet), Journeys, a journey detail, a series detail, sign-in, and the playlist import review end to end through the dev-only `/import-preview` route. **Not looked at: every signed-in screen** — Library, playlist detail, the new playlist journey list, the split sheet and read history — because this session had no account to sign in with, and signing in would have sent credentials to the hosted Supabase project. Their data layer was rehearsed against a real Postgres instead. | Medium | Codex |
+| 15 | **RLS and the API surface were tidied on 2026-12-20.** `series_facets` was the last SECURITY DEFINER view and now runs as the caller like `journey_display` and `readable_units`; five rollup trigger functions are no longer executable from `/rest/v1/rpc/`; 27 policies that called `auth.uid()` once per row now call it once per statement; the four journey tables no longer evaluate two permissive policies on every signed-in read; and two indexes that duplicated their own primary key byte for byte were dropped. Access is unchanged, demonstrated rather than asserted: the same fixture and probe run against two databases built from 20 and 21 migrations produce byte-identical output across anon, owner and non-owner reads and writes. Supabase's security linter now reports no ERROR and no SECURITY DEFINER warnings. | Fixed | Claude Code |
+| 16 | Three internal tables (`sync_runs`, `sync_errors`, `metadata_conflicts`) have RLS on and no policy, which the linter reports at INFO. That is deny-all, which is the right state for sync bookkeeping nobody should read through the API — recorded so it is not "fixed" by accident. | Low | Claude Code |
+| 17 | Leaked-password protection is off in Supabase Auth. It is a dashboard toggle (Authentication → Policies), not something a migration can set. | Low | Brady |
 | 7 | Netlify's "Powered by Netlify" badge overlaps the bottom nav on mobile, partly covering Journeys and Library. | Low | Codex |
 | 8 | The `service_role` key was copied into a cloud session's proxy and should be rotated. | Medium | Brady |
 | 9 | A session token for the one account was pasted into a chat transcript during verification on 2026-11-25. The access token expires an hour after issue, but the refresh token should be revoked (Supabase → Authentication → Users → sign out) or the password changed. | Medium | Brady |

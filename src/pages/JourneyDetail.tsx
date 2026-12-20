@@ -54,10 +54,18 @@ export default function JourneyDetail() {
   // A saved reader stays pinned to their version; everyone else sees current.
   const activeVersionId = saved.data?.version_id ?? version.data?.id ?? null
 
+  // Which version to read is not known until the journey, its current version
+  // and (for a signed-in reader) their pinned version have all answered. Until
+  // then `entries` resolves to [] immediately, and every count derived from it
+  // is a zero that means "not known yet", not "none". Treat that window as
+  // loading or the page opens by declaring a 53-entry journey empty.
+  const versionPending = journey.loading || version.loading || saved.loading
+
   const entries = useAsync(
     async () => (activeVersionId ? db.getJourneyEntries(activeVersionId) : []),
     [activeVersionId],
   )
+  const entriesPending = versionPending || entries.loading
   const hydrated = useAsync(
     async () => (entries.data?.length ? db.hydrateEntries(entries.data) : null),
     [entries.data],
@@ -215,7 +223,7 @@ export default function JourneyDetail() {
               ? <Tag>{(j.universes as unknown as { name: string }).name}</Tag> : null}
             {(j.continuities as unknown as { name: string } | null)?.name
               ? <Tag>{(j.continuities as unknown as { name: string }).name}</Tag> : null}
-            <Tag>{visible.length} entries</Tag>
+            {entriesPending ? null : <Tag>{plural(visible.length, 'entry', 'entries')}</Tag>}
             {version.data ? <Tag>Version {version.data.version}</Tag> : null}
           </div>
 
@@ -363,7 +371,7 @@ export default function JourneyDetail() {
             ) : null}
           </div>
         ) : tab === 'order' ? (
-          entries.loading || hydrated.loading ? (
+          entriesPending || hydrated.loading ? (
             <div className="flex flex-col gap-2">
               {Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton h-16 rounded-xl" />)}
             </div>
